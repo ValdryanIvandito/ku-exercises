@@ -7,7 +7,6 @@ html {
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-
   --color-canvas: #ececec;
   --color-ink: #1e1e1e;
 }

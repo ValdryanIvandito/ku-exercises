@@ -1,0 +1,54 @@
+import { cn } from "@/utils/ui";
+import { IconPlus } from "@/components/Icon";
+import iconPenLine from "@/assets/images/icon-pen-line.svg";
+
+interface InputControlProps {
+  value: string;
+  onInputTask: (value: string) => void;
+  onAddTask: () => void;
+}
+
+const InputControl = ({ value, onInputTask, onAddTask }: InputControlProps) => {
+  const rootStyles = window.getComputedStyle(document.documentElement);
+  const iconPlusActive = rootStyles.getPropertyValue("--color-gray-200");
+  const iconPlusDisable = rootStyles.getPropertyValue("--color-white");
+
+  const handleInputTask = (event: React.ChangeEvent<HTMLInputElement>) => {
+    onInputTask(event.target.value);
+  };
+
+  const handleKeyDownAddTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") onAddTask();
+  };
+
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex w-full items-center gap-3">
+        <img src={iconPenLine} alt="Icon Pen Line" />
+        <input
+          className="w-full outline-none"
+          type="text"
+          placeholder="Add a new task..."
+          value={value}
+          onChange={handleInputTask}
+          onKeyDown={handleKeyDownAddTask}
+        />
+      </div>
+
+      <button
+        className={cn(
+          "flex items-center justify-center rounded-lg px-2.5 py-1.5 bg-gray-100",
+          value ? "bg-ink text-white" : "shadow-soft text-gray-200",
+        )}
+        type="button"
+        disabled={!value}
+        onClick={onAddTask}
+      >
+        <IconPlus color={!value ? iconPlusActive : iconPlusDisable} />
+        Add
+      </button>
+    </div>
+  );
+};
+
+export default InputControl;
