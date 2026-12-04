@@ -1,5 +1,79 @@
-const TaskList = () => {
-  return <div>TaskList</div>;
+import TaskItem from "./TaskItem";
+import TaskEmpty from "./TaskEmpty";
+import iconLayoutList from "@/assets/images/icon-layout-list-2.svg";
+
+import { StatusEnum } from "@/types/Status";
+import type { Status } from "@/types/Status";
+import type { TaskObject, EditedTaskObject } from "@/types/Task";
+
+interface TaskListProps {
+  status: Status;
+  data: TaskObject[];
+  onChecked: (selectedTaskId: number) => void;
+  onEdit: (editedTask: EditedTaskObject) => void;
+  onDelete: (selectedTaskId: number) => void;
+}
+
+const TaskList = ({
+  status,
+  data,
+  onChecked,
+  onEdit,
+  onDelete,
+}: TaskListProps) => {
+  const handleDeleteTask = (selectedTaskId: number) => {
+    onDelete(selectedTaskId);
+  };
+
+  const handleEditTask = (editedTask: EditedTaskObject) => {
+    onEdit(editedTask);
+  };
+
+  const handleCheckTask = (selectedTaskId: number) => {
+    onChecked(selectedTaskId);
+  };
+
+  let selectedTaskList = data;
+  let emptyTaskTitle = "No tasks yet";
+  let emptyTaskDesc =
+    "Add your first task above to get started. Stay productive!";
+
+  if (status === StatusEnum.COMPLETED) {
+    selectedTaskList = data.filter((task) => !task.isActive);
+    emptyTaskTitle = "Completed task not found";
+    emptyTaskDesc = "Carry out your tasks, your efforts will yield results!";
+  }
+
+  if (status === StatusEnum.ACTIVE) {
+    selectedTaskList = data.filter((task) => task.isActive);
+  }
+
+  if (selectedTaskList.length > 0) {
+    return (
+      <>
+        {selectedTaskList.map((task) => {
+          return (
+            <TaskItem
+              key={task.id}
+              task={task}
+              onChecked={handleCheckTask}
+              onEdit={handleEditTask}
+              onDelete={handleDeleteTask}
+            />
+          );
+        })}
+      </>
+    );
+  }
+
+  return (
+    <TaskEmpty
+      icon={iconLayoutList}
+      iconDesc="Icon Layout List"
+      title={emptyTaskTitle}
+      desc={emptyTaskDesc}
+    />
+  );
 };
 
 export default TaskList;

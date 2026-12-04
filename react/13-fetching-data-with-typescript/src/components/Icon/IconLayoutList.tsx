@@ -1,7 +1,7 @@
 const DEFAULT_COLOR = "#000000";
 
 interface IconLayoutListProp {
-  color: string;
+  color?: string;
 }
 
 const IconLayoutList = ({ color }: IconLayoutListProp) => {

@@ -1,7 +1,7 @@
 const DEFAULT_COLOR = "#000000";
 
 interface IconSquareCheckProp {
-  color: string;
+  color?: string;
 }
 
 const IconSquareCheck = ({ color }: IconSquareCheckProp) => {

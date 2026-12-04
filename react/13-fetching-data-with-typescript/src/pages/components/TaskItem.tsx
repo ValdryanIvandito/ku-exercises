@@ -5,7 +5,9 @@ import iconSquarePen from "@/assets/images/icon-square-pen.svg";
 import iconTrash from "@/assets/images/icon-trash.svg";
 import iconConfirm from "@/assets/images/icon-confirm.svg";
 import iconCancel from "@/assets/images/icon-cancel.svg";
-import type { TaskObject, EditedTaskObject } from "@/types/task";
+
+import type { TaskObject, EditedTaskObject } from "@/types/Task";
+import type { ChangeEvent } from "react";
 
 interface TaskItemProps {
   task: TaskObject;
@@ -56,7 +58,7 @@ const TaskItem = ({ task, onChecked, onEdit, onDelete }: TaskItemProps) => {
     setEditedTaskName(task.name);
   };
 
-  const handleChangeTaskName = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChangeTaskName = (event: ChangeEvent<HTMLInputElement>) => {
     setEditedTaskName(event.target.value);
   };
 

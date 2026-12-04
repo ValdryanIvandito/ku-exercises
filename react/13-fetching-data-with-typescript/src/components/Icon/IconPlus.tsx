@@ -1,7 +1,7 @@
 const DEFAULT_COLOR = "#ffffff";
 
 interface IconPlusProp {
-  color: string;
+  color?: string;
 }
 
 const IconPlus = ({ color }: IconPlusProp) => {

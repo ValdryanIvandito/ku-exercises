@@ -1,4 +1,6 @@
+import type { Status } from "./Status";
+
 export type Segment = {
-  value: number;
+  value: Status;
   label: string;
 };

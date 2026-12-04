@@ -1,7 +1,7 @@
 const DEFAULT_COLOR = "#000000";
 
 interface IconClipboardListProp {
-  color: string;
+  color?: string;
 }
 
 const IconClipboardList = ({ color }: IconClipboardListProp) => {

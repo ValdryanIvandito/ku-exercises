@@ -2,6 +2,8 @@ import { cn } from "@/utils/ui";
 import { IconPlus } from "@/components/Icon";
 import iconPenLine from "@/assets/images/icon-pen-line.svg";
 
+import type { ChangeEvent, KeyboardEvent } from "react";
+
 interface InputControlProps {
   value: string;
   onInputTask: (value: string) => void;
@@ -13,11 +15,11 @@ const InputControl = ({ value, onInputTask, onAddTask }: InputControlProps) => {
   const iconPlusActive = rootStyles.getPropertyValue("--color-gray-200");
   const iconPlusDisable = rootStyles.getPropertyValue("--color-white");
 
-  const handleInputTask = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputTask = (event: ChangeEvent<HTMLInputElement>) => {
     onInputTask(event.target.value);
   };
 
-  const handleKeyDownAddTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDownAddTask = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") onAddTask();
   };
 

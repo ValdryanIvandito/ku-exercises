@@ -1,31 +1,76 @@
 import { useState } from "react";
+
 import WidgetStatsBar from "./components/WidgetStatsBar/WidgetStatsBar";
 import InputControl from "./components/InputControl";
 import SegmentedControl from "@/components/SegmentedControl";
-import type { TaskObject } from "@/types/task";
-import type { Segment } from "@/types/segment";
-// import { TaskList } from "./components/TaskList/TaskList";
-// import { SegmentedControl } from "@/components/SegmentedControl/SegmentedControl";
+import TaskList from "./components/TaskList";
 
-const Status = Object.freeze({
-  ALL: 0,
-  ACTIVE: 1,
-  COMPLETED: 2,
-});
+import { StatusEnum } from "@/types/Status";
+import type { Status } from "@/types/Status";
+import type { TaskObject, EditedTaskObject } from "@/types/Task";
+import type { Segment } from "@/types/Segment";
 
 const STATUS_SEGMENTS: Segment[] = [
-  { value: Status.ALL, label: "All" },
-  { value: Status.ACTIVE, label: "Active" },
-  { value: Status.COMPLETED, label: "Completed" },
+  { value: StatusEnum.ALL, label: "All" },
+  { value: StatusEnum.ACTIVE, label: "Active" },
+  { value: StatusEnum.COMPLETED, label: "Completed" },
 ];
 
 const HomePage = () => {
-  const [selectedStatus, setSelectedStatus] = useState<number>(Status.ALL);
+  const [selectedStatus, setSelectedStatus] = useState<Status>(StatusEnum.ALL);
   const [numOfTask, setNumOfTask] = useState(0);
   const [numOfActive, setNumOfActive] = useState(0);
   const [numOfCompleted, setNumOfCompleted] = useState(0);
   const [newTask, setNewTask] = useState("");
   const [taskList, setTaskList] = useState<TaskObject[]>([]);
+
+  const handleCheckedTask = (selectedTaskId: number) => {
+    const updatedTaskList = taskList.map((task) => {
+      if (task.id === selectedTaskId) {
+        setNumOfActive(task.isActive ? numOfActive - 1 : numOfActive + 1);
+
+        setNumOfCompleted(
+          task.isActive ? numOfCompleted + 1 : numOfCompleted - 1,
+        );
+
+        return { ...task, isActive: !task.isActive };
+      }
+
+      return task;
+    });
+
+    setTaskList(updatedTaskList);
+  };
+
+  const handleEditTask = (editedTask: EditedTaskObject) => {
+    const updatedTaskList = taskList.map((task) => {
+      if (task.id === editedTask.id) return { ...task, name: editedTask.name };
+
+      return task;
+    });
+
+    setTaskList(updatedTaskList);
+  };
+
+  const handleDeleteTask = (selectedTaskId: number) => {
+    const task = taskList.find((foundTask) => foundTask.id === selectedTaskId);
+
+    if (!task) return;
+
+    if (task.isActive) {
+      setNumOfTask(numOfTask - 1);
+      setNumOfActive(numOfActive - 1);
+    } else {
+      setNumOfTask(numOfTask - 1);
+      setNumOfCompleted(numOfCompleted - 1);
+    }
+
+    setTaskList(
+      taskList.filter(
+        (filteredTasklist) => filteredTasklist.id !== selectedTaskId,
+      ),
+    );
+  };
 
   const handleSelectStatus = (segment: Segment) => {
     setSelectedStatus(segment.value);
@@ -84,14 +129,13 @@ const HomePage = () => {
             />
           </div>
           <div className="h-89.75 overflow-y-auto rounded-b-2xl border-x border-b border-gray-100 bg-white p-3">
-            {/* <TaskList
-              statusEnum={Status}
+            <TaskList
               status={selectedStatus}
               data={taskList}
               onChecked={handleCheckedTask}
               onEdit={handleEditTask}
               onDelete={handleDeleteTask}
-            /> */}
+            />
           </div>
         </section>
       </div>

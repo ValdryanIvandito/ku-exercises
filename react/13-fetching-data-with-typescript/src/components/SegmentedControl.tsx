@@ -1,9 +1,11 @@
 import { cn } from "@/utils/ui";
-import type { Segment } from "@/types/segment";
+
+import type { Segment } from "@/types/Segment";
+import type { Status } from "@/types/Status";
 
 interface SegmentedControlProps {
   segments: Segment[];
-  value: number;
+  value: Status;
   onSelectSegment: (segment: Segment) => void;
 }
 

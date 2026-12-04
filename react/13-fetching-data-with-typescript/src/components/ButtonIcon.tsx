@@ -1,25 +1,15 @@
 interface ButtonIconProps {
   icon: string;
   iconDesc: string;
-  dataIndex?: string | number;
-  onClick: (value: string | number | undefined) => void;
+  onClick: () => void;
 }
 
-const ButtonIcon = ({
-  icon,
-  iconDesc,
-  dataIndex,
-  onClick,
-}: ButtonIconProps) => {
-  const handleClick = () => {
-    onClick(dataIndex);
-  };
-
+const ButtonIcon = ({ icon, iconDesc, onClick }: ButtonIconProps) => {
   return (
     <button
       className="cursor-pointer bg-transparent"
       type="button"
-      onClick={handleClick}
+      onClick={onClick}
     >
       <img src={icon} alt={iconDesc} />
     </button>
