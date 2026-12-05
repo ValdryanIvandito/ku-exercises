@@ -18,23 +18,19 @@ const STATUS_SEGMENTS: Segment[] = [
 
 const HomePage = () => {
   const [selectedStatus, setSelectedStatus] = useState<Status>(StatusEnum.ALL);
-  const [numOfTask, setNumOfTask] = useState(0);
-  const [numOfActive, setNumOfActive] = useState(0);
-  const [numOfCompleted, setNumOfCompleted] = useState(0);
   const [newTask, setNewTask] = useState("");
   const [taskList, setTaskList] = useState<TaskObject[]>([]);
 
+  const totalTask = taskList.length;
+  const totalActiveTask = taskList.filter((task) => task.isActive).length;
+  const totalCompletedTask = taskList.filter((task) => !task.isActive).length;
+
   const handleCheckedTask = (selectedTaskId: number) => {
     const updatedTaskList = taskList.map((task) => {
-      if (task.id === selectedTaskId) {
-        setNumOfActive(task.isActive ? numOfActive - 1 : numOfActive + 1);
+      const timeStampMilis = Date.now();
 
-        setNumOfCompleted(
-          task.isActive ? numOfCompleted + 1 : numOfCompleted - 1,
-        );
-
-        return { ...task, isActive: !task.isActive };
-      }
+      if (task.id === selectedTaskId)
+        return { ...task, isActive: !task.isActive, updatedAt: timeStampMilis };
 
       return task;
     });
@@ -44,7 +40,10 @@ const HomePage = () => {
 
   const handleEditTask = (editedTask: EditedTaskObject) => {
     const updatedTaskList = taskList.map((task) => {
-      if (task.id === editedTask.id) return { ...task, name: editedTask.name };
+      const timeStampMilis = Date.now();
+
+      if (task.id === editedTask.id)
+        return { ...task, name: editedTask.name, updatedAt: timeStampMilis };
 
       return task;
     });
@@ -53,18 +52,6 @@ const HomePage = () => {
   };
 
   const handleDeleteTask = (selectedTaskId: number) => {
-    const task = taskList.find((foundTask) => foundTask.id === selectedTaskId);
-
-    if (!task) return;
-
-    if (task.isActive) {
-      setNumOfTask(numOfTask - 1);
-      setNumOfActive(numOfActive - 1);
-    } else {
-      setNumOfTask(numOfTask - 1);
-      setNumOfCompleted(numOfCompleted - 1);
-    }
-
     setTaskList(
       taskList.filter(
         (filteredTasklist) => filteredTasklist.id !== selectedTaskId,
@@ -92,8 +79,6 @@ const HomePage = () => {
       },
     ]);
 
-    setNumOfTask(numOfTask + 1);
-    setNumOfActive(numOfActive + 1);
     setNewTask("");
   };
 
@@ -106,9 +91,9 @@ const HomePage = () => {
       <div className="w-125 rounded-3xl border-2 border-white">
         <section className="px-4.5 pt-4.5 pb-2.5">
           <WidgetStatsBar
-            numOfTask={numOfTask}
-            numOfActive={numOfActive}
-            numOfCompleted={numOfCompleted}
+            numOfTask={totalTask}
+            numOfActive={totalActiveTask}
+            numOfCompleted={totalCompletedTask}
           />
         </section>
 
