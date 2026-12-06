@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import WidgetStatsBar from "./components/WidgetStatsBar/WidgetStatsBar";
 import InputControl from "./components/InputControl";
 import SegmentedControl from "@/components/SegmentedControl";
 import TaskList from "./components/TaskList";
 
+import { HttpService } from "@/services/http";
 import { StatusEnum } from "@/types/Status";
+
 import type { Status } from "@/types/Status";
-import type { TaskObject, EditedTaskObject } from "@/types/Task";
 import type { Segment } from "@/types/Segment";
+import type { TaskObject, EditedTaskObject } from "@/types/Task";
 
 const STATUS_SEGMENTS: Segment[] = [
   { value: StatusEnum.ALL, label: "All" },
@@ -24,6 +26,13 @@ const HomePage = () => {
   const totalTask = taskList.length;
   const totalActiveTask = taskList.filter((task) => task.isActive).length;
   const totalCompletedTask = taskList.filter((task) => !task.isActive).length;
+
+  useEffect(() => {
+    (async () => {
+      const tasks = await HttpService.listTask();
+      setTaskList(tasks);
+    })();
+  }, []);
 
   const handleCheckedTask = (selectedTaskId: number) => {
     const updatedTaskList = taskList.map((task) => {
