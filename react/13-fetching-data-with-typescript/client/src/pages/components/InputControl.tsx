@@ -6,11 +6,17 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 
 interface InputControlProps {
   value: string;
+  isPending: boolean;
   onInputTask: (value: string) => void;
   onAddTask: () => void;
 }
 
-const InputControl = ({ value, onInputTask, onAddTask }: InputControlProps) => {
+const InputControl = ({
+  value,
+  isPending,
+  onInputTask,
+  onAddTask,
+}: InputControlProps) => {
   const rootStyles = window.getComputedStyle(document.documentElement);
   const iconPlusActive = rootStyles.getPropertyValue("--color-gray-200");
   const iconPlusDisable = rootStyles.getPropertyValue("--color-white");
@@ -39,11 +45,11 @@ const InputControl = ({ value, onInputTask, onAddTask }: InputControlProps) => {
 
       <button
         className={cn(
-          "flex items-center justify-center rounded-lg px-2.5 py-1.5 bg-gray-100",
+          "flex items-center justify-center rounded-lg bg-gray-100 px-2.5 py-1.5",
           value ? "bg-ink text-white" : "shadow-soft text-gray-200",
         )}
         type="button"
-        disabled={!value}
+        disabled={isPending}
         onClick={onAddTask}
       >
         <IconPlus color={!value ? iconPlusActive : iconPlusDisable} />

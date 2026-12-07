@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { useQueryClient, useMutation } from "@tanstack/react-query";
-import { useTaskList } from "@/hooks/useQuery";
+import { taskHooks } from "@/hooks/tasks";
 
 import WidgetStatsBar from "./components/WidgetStatsBar";
 import InputControl from "./components/InputControl";
 import SegmentedControl from "@/components/SegmentedControl";
 import TaskList from "./components/Task/TaskList";
 
-import { HttpService } from "@/services/http";
 import { StatusEnum } from "@/types/Status";
-
 import type { Status } from "@/types/Status";
 import type { Segment } from "@/types/Segment";
-import type { NewTaskObject, EditedTaskObject } from "@/types/Task";
+import type { EditedTaskObject } from "@/types/Task";
+
+const QUERY_KEY = "taskList";
 
 const STATUS_SEGMENTS: Segment[] = [
   { value: StatusEnum.ALL, label: "All" },
@@ -23,75 +22,42 @@ const STATUS_SEGMENTS: Segment[] = [
 const HomePage = () => {
   const [selectedStatus, setSelectedStatus] = useState<Status>(StatusEnum.ALL);
   const [newTask, setNewTask] = useState("");
+
   const {
     taskList,
     isPending,
     totalTask,
     totalActiveTask,
     totalCompletedTask,
-  } = useTaskList();
+  } = taskHooks.useTaskList(QUERY_KEY);
 
-  const queryClient = useQueryClient();
-
-  const createTaskMutation = useMutation({
-    mutationFn: ({ id, name, isActive }: NewTaskObject) => {
-      return HttpService.createTask(id, name, isActive);
-    },
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      setNewTask("");
-    },
-
-    onError: (err) => {
-      console.error(err);
-    },
-  });
-
-  const editTaskMutation = useMutation({
-    mutationFn: ({ id, name, isActive }: EditedTaskObject) => {
-      return HttpService.editedTask(id, name, isActive);
-    },
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    },
-
-    onError: (err) => {
-      console.error(err);
-    },
-  });
-
-  const deleteTaskMutation = useMutation({
-    mutationFn: (id: number) => {
-      return HttpService.deleteTask(id);
-    },
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    },
-
-    onError: (err) => {
-      console.error(err);
-    },
-  });
+  const { deleteTask } = taskHooks.useDeleteTask(QUERY_KEY);
+  const { editTask } = taskHooks.useEditTask(QUERY_KEY);
+  const { addTask, isPending: isPendingAddTask } =
+    taskHooks.useAddTask(QUERY_KEY);
 
   const handleDeleteTask = (id: number) => {
-    deleteTaskMutation.mutate(id);
+    deleteTask(id);
   };
 
-  const handleEditTask = ({ id, name, isActive }: EditedTaskObject) => {
-    editTaskMutation.mutate({ id, name, isActive });
+  const handleEditTask = (editedTaskObj: EditedTaskObject) => {
+    editTask(editedTaskObj);
   };
 
-  const handleAddNewTask = () => {
+  const handleCreateTask = () => {
     if (!newTask) return;
 
-    createTaskMutation.mutate({
+    const newTaskObj = {
       id: Date.now(),
       name: newTask,
       isActive: true,
-    });
+    };
+
+    const successCallback = {
+      onSuccess: () => setNewTask(""),
+    };
+
+    addTask(newTaskObj, successCallback);
   };
 
   return (
@@ -109,8 +75,9 @@ const HomePage = () => {
         <section className="px-4.5 py-3">
           <InputControl
             value={newTask}
+            isPending={isPendingAddTask}
             onInputTask={(value: string) => setNewTask(value)}
-            onAddTask={handleAddNewTask}
+            onAddTask={handleCreateTask}
           />
         </section>
 

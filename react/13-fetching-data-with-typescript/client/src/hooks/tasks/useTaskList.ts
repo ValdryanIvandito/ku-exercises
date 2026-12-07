@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { HttpService } from "@/services/http";
 
-export const useTaskList = () => {
+export const useTaskList = (key: string) => {
   const { data: taskList, isPending } = useQuery({
-    queryKey: ["tasks"],
+    queryKey: [key],
     queryFn: () => HttpService.listTask(),
   });
 
