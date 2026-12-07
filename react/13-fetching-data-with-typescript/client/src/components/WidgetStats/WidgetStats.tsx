@@ -3,7 +3,7 @@ import {
   textColor,
   bgColor,
   type ColorVariant,
-} from "@/types/WidgetStatsColorVariants";
+} from "@/types/ColorVariants";
 import type { ReactNode } from "react";
 
 interface WidgetStatsProps {

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { useTaskList } from "@/hooks/useQuery";
 
 import WidgetStatsBar from "./components/WidgetStatsBar";
 import InputControl from "./components/InputControl";
@@ -22,13 +23,15 @@ const STATUS_SEGMENTS: Segment[] = [
 const HomePage = () => {
   const [selectedStatus, setSelectedStatus] = useState<Status>(StatusEnum.ALL);
   const [newTask, setNewTask] = useState("");
+  const {
+    taskList,
+    isPending,
+    totalTask,
+    totalActiveTask,
+    totalCompletedTask,
+  } = useTaskList();
 
   const queryClient = useQueryClient();
-
-  const { data: taskList, isPending } = useQuery({
-    queryKey: ["tasks"],
-    queryFn: () => HttpService.listTask(),
-  });
 
   const createTaskMutation = useMutation({
     mutationFn: ({ id, name, isActive }: NewTaskObject) => {
@@ -38,6 +41,10 @@ const HomePage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       setNewTask("");
+    },
+
+    onError: (err) => {
+      console.error(err);
     },
   });
 
@@ -69,40 +76,22 @@ const HomePage = () => {
     },
   });
 
-  const totalTask = taskList?.data ? taskList.data.length : 0;
-
-  const totalActiveTask = taskList?.data
-    ? taskList.data.filter((task) => task.isActive).length
-    : 0;
-
-  const totalCompletedTask = taskList?.data
-    ? taskList.data.filter((task) => !task.isActive).length
-    : 0;
+  const handleDeleteTask = (id: number) => {
+    deleteTaskMutation.mutate(id);
+  };
 
   const handleEditTask = ({ id, name, isActive }: EditedTaskObject) => {
     editTaskMutation.mutate({ id, name, isActive });
   };
 
-  const handleDeleteTask = (id: number) => {
-    deleteTaskMutation.mutate(id);
-  };
-
-  const handleSelectStatus = (segment: Segment) => {
-    setSelectedStatus(segment.value);
-  };
-
   const handleAddNewTask = () => {
     if (!newTask) return;
 
-    const id = Date.now();
-    const name = newTask;
-    const isActive = true;
-
-    createTaskMutation.mutate({ id, name, isActive });
-  };
-
-  const handleInputNewTask = (value: string) => {
-    setNewTask(value);
+    createTaskMutation.mutate({
+      id: Date.now(),
+      name: newTask,
+      isActive: true,
+    });
   };
 
   return (
@@ -120,7 +109,7 @@ const HomePage = () => {
         <section className="px-4.5 py-3">
           <InputControl
             value={newTask}
-            onInputTask={handleInputNewTask}
+            onInputTask={(value: string) => setNewTask(value)}
             onAddTask={handleAddNewTask}
           />
         </section>
@@ -130,7 +119,9 @@ const HomePage = () => {
             <SegmentedControl
               segments={STATUS_SEGMENTS}
               value={selectedStatus}
-              onSelectSegment={handleSelectStatus}
+              onSelectSegment={(segment: Segment) =>
+                setSelectedStatus(segment.value)
+              }
             />
           </div>
           <div className="h-89.75 overflow-y-auto rounded-b-2xl border-x border-b border-gray-100 bg-white p-3">
