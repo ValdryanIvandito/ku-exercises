@@ -12,7 +12,7 @@ html {
   --color-white: #ffffff;
   --color-accent-blue: #0088ff;
 
-  --color-canvas: #ececec;
+  --color-canvas: #F4F4F4;
   --color-surface: #f9f9f9;
   --color-surface-muted: #f4f4f4;
   --color-border: #efefef;
@@ -32,6 +32,8 @@ html {
   --color-green-from: #85e980;
   --color-green-to: #4d9a44;
   --color-green-foreground: #d4f5d0;
+
+  --color-skeleton-foreground: #d2d2d2;
 
   /* Modified Neutral Color */
   --color-gray-50: #f4f4f4;

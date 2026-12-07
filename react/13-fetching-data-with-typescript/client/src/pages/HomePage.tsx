@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 
-import WidgetStatsBar from "./components/WidgetStatsBar/WidgetStatsBar";
+import WidgetStatsBar from "./components/WidgetStatsBar";
 import InputControl from "./components/InputControl";
 import SegmentedControl from "@/components/SegmentedControl";
-import TaskList from "./components/TaskList";
+import TaskList from "./components/Task/TaskList";
 
 import { HttpService } from "@/services/http";
 import { StatusEnum } from "@/types/Status";
@@ -103,6 +103,7 @@ const HomePage = () => {
       <div className="w-125 rounded-3xl border-2 border-white">
         <section className="px-4.5 pt-4.5 pb-2.5">
           <WidgetStatsBar
+            isFetching={isFetching}
             numOfTask={totalTask}
             numOfActive={totalActiveTask}
             numOfCompleted={totalCompletedTask}
