@@ -22,6 +22,7 @@ const HomePage = () => {
   const [selectedStatus, setSelectedStatus] = useState<Status>(StatusEnum.ALL);
   const [newTask, setNewTask] = useState("");
   const [taskList, setTaskList] = useState<TaskObject[]>([]);
+  const [isFetching, setIsFetching] = useState(false);
 
   const totalTask = taskList.length;
   const totalActiveTask = taskList.filter((task) => task.isActive).length;
@@ -29,8 +30,10 @@ const HomePage = () => {
 
   useEffect(() => {
     (async () => {
+      setIsFetching(true);
       const tasks = await HttpService.listTask();
       setTaskList(tasks);
+      setIsFetching(false);
     })();
   }, []);
 
@@ -126,6 +129,7 @@ const HomePage = () => {
             <TaskList
               status={selectedStatus}
               data={taskList}
+              isFetching={isFetching}
               onChecked={handleCheckedTask}
               onEdit={handleEditTask}
               onDelete={handleDeleteTask}

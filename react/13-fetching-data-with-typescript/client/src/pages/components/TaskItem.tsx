@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/utils/ui";
+
 import ButtonIcon from "@/components/ButtonIcon";
 import iconSquarePen from "@/assets/images/icon-square-pen.svg";
 import iconTrash from "@/assets/images/icon-trash.svg";
@@ -11,12 +12,18 @@ import type { ChangeEvent } from "react";
 
 interface TaskItemProps {
   task: TaskObject;
+  isFetching: boolean;
   onChecked: (selectedTaskId: number) => void;
   onEdit: (editedTask: EditedTaskObject) => void;
   onDelete: (selectedTaskId: number) => void;
 }
 
-const TaskItem = ({ task, onChecked, onEdit, onDelete }: TaskItemProps) => {
+const TaskItem = ({
+  task,
+  onChecked,
+  onEdit,
+  onDelete,
+}: TaskItemProps) => {
   const [toggleView, setToggleView] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [isDelete, setIsDelete] = useState(false);

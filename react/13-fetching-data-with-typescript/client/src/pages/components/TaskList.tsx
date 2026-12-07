@@ -1,3 +1,4 @@
+import TaskItemSkeleton from "./TaskItemSkeleton";
 import TaskItem from "./TaskItem";
 import TaskEmpty from "./TaskEmpty";
 import iconLayoutList from "@/assets/images/icon-layout-list-2.svg";
@@ -9,6 +10,7 @@ import type { TaskObject, EditedTaskObject } from "@/types/Task";
 interface TaskListProps {
   status: Status;
   data: TaskObject[];
+  isFetching: boolean;
   onChecked: (selectedTaskId: number) => void;
   onEdit: (editedTask: EditedTaskObject) => void;
   onDelete: (selectedTaskId: number) => void;
@@ -17,6 +19,7 @@ interface TaskListProps {
 const TaskList = ({
   status,
   data,
+  isFetching,
   onChecked,
   onEdit,
   onDelete,
@@ -48,31 +51,30 @@ const TaskList = ({
     selectedTaskList = data.filter((task) => task.isActive);
   }
 
-  if (selectedTaskList.length > 0) {
-    return (
-      <>
-        {selectedTaskList.map((task) => {
-          return (
-            <TaskItem
-              key={task.id}
-              task={task}
-              onChecked={handleCheckTask}
-              onEdit={handleEditTask}
-              onDelete={handleDeleteTask}
-            />
-          );
-        })}
-      </>
-    );
-  }
-
-  return (
+  return isFetching ? (
+    <TaskItemSkeleton iterate={3} />
+  ) : selectedTaskList.length === 0 ? (
     <TaskEmpty
       icon={iconLayoutList}
       iconDesc="Icon Layout List"
       title={emptyTaskTitle}
       desc={emptyTaskDesc}
     />
+  ) : (
+    <>
+      {selectedTaskList.map((task) => {
+        return (
+          <TaskItem
+            key={task.id}
+            task={task}
+            isFetching={isFetching}
+            onChecked={handleCheckTask}
+            onEdit={handleEditTask}
+            onDelete={handleDeleteTask}
+          />
+        );
+      })}
+    </>
   );
 };
 
