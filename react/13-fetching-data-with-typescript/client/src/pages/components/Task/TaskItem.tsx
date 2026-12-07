@@ -12,7 +12,7 @@ import type { ChangeEvent } from "react";
 
 interface TaskItemProps {
   task: TaskObject;
-  isFetching: boolean;
+  isPending: boolean;
   onChecked: (selectedTaskId: number) => void;
   onEdit: (editedTask: EditedTaskObject) => void;
   onDelete: (selectedTaskId: number) => void;

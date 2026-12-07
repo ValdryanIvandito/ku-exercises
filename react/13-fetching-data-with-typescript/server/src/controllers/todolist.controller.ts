@@ -15,7 +15,7 @@ export const getTasksController = async (
 ) => {
   try {
     const tasks = await getTasks();
-    res.json({ data: tasks, meta: { length: tasks.length } });
+    res.json({ data: tasks, meta: {} });
   } catch (error) {
     next(error);
   }
@@ -29,7 +29,7 @@ export const createTaskController = async (
   try {
     const { id, name, isActive } = req.body as NewTask;
     const createdTask = await createTask({ id, name: name.trim(), isActive });
-    res.status(201).json(createdTask);
+    res.status(201).json({ data: createdTask, meta: {} });
   } catch (error) {
     next(error);
   }

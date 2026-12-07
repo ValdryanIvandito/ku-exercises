@@ -6,11 +6,12 @@ import iconLayoutList from "@/assets/images/icon-layout-list-2.svg";
 import { StatusEnum } from "@/types/Status";
 import type { Status } from "@/types/Status";
 import type { TaskObject, EditedTaskObject } from "@/types/Task";
+import type { HttpResponse } from "@/types/Http";
 
 interface TaskListProps {
   status: Status;
-  data: TaskObject[];
-  isFetching: boolean;
+  data: HttpResponse<TaskObject> | undefined;
+  isPending: boolean;
   onChecked: (selectedTaskId: number) => void;
   onEdit: (editedTask: EditedTaskObject) => void;
   onDelete: (selectedTaskId: number) => void;
@@ -19,7 +20,7 @@ interface TaskListProps {
 const TaskList = ({
   status,
   data,
-  isFetching,
+  isPending,
   onChecked,
   onEdit,
   onDelete,
@@ -36,22 +37,26 @@ const TaskList = ({
     onChecked(selectedTaskId);
   };
 
-  let selectedTaskList = data;
+  let selectedTaskList = data?.data ? data.data : [];
   let emptyTaskTitle = "No tasks yet";
   let emptyTaskDesc =
     "Add your first task above to get started. Stay productive!";
 
   if (status === StatusEnum.COMPLETED) {
-    selectedTaskList = data.filter((task) => !task.isActive);
+    selectedTaskList = data?.data
+      ? data.data.filter((task) => !task.isActive)
+      : [];
     emptyTaskTitle = "Completed task not found";
     emptyTaskDesc = "Carry out your tasks, your efforts will yield results!";
   }
 
   if (status === StatusEnum.ACTIVE) {
-    selectedTaskList = data.filter((task) => task.isActive);
+    selectedTaskList = data?.data
+      ? data.data.filter((task) => task.isActive)
+      : [];
   }
 
-  return isFetching ? (
+  return isPending ? (
     <TaskItemSkeleton iterate={3} />
   ) : selectedTaskList.length === 0 ? (
     <TaskEmpty
@@ -67,7 +72,7 @@ const TaskList = ({
           <TaskItem
             key={task.id}
             task={task}
-            isFetching={isFetching}
+            isPending={isPending}
             onChecked={handleCheckTask}
             onEdit={handleEditTask}
             onDelete={handleDeleteTask}

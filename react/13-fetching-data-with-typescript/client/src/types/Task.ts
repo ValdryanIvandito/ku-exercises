@@ -6,6 +6,12 @@ export type TaskObject = {
   updatedAt: number | null;
 };
 
+export type NewTaskObject = {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
 export type EditedTaskObject = {
   id: number;
   name: string;

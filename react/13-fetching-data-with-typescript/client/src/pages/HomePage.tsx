@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 
 import WidgetStatsBar from "./components/WidgetStatsBar";
 import InputControl from "./components/InputControl";
@@ -10,7 +11,7 @@ import { StatusEnum } from "@/types/Status";
 
 import type { Status } from "@/types/Status";
 import type { Segment } from "@/types/Segment";
-import type { TaskObject, EditedTaskObject } from "@/types/Task";
+import type { NewTaskObject } from "@/types/Task";
 
 const STATUS_SEGMENTS: Segment[] = [
   { value: StatusEnum.ALL, label: "All" },
@@ -21,54 +22,55 @@ const STATUS_SEGMENTS: Segment[] = [
 const HomePage = () => {
   const [selectedStatus, setSelectedStatus] = useState<Status>(StatusEnum.ALL);
   const [newTask, setNewTask] = useState("");
-  const [taskList, setTaskList] = useState<TaskObject[]>([]);
-  const [isFetching, setIsFetching] = useState(false);
 
-  const totalTask = taskList.length;
-  const totalActiveTask = taskList.filter((task) => task.isActive).length;
-  const totalCompletedTask = taskList.filter((task) => !task.isActive).length;
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    (async () => {
-      setIsFetching(true);
-      const tasks = await HttpService.listTask();
-      setTaskList(tasks);
-      setIsFetching(false);
-    })();
-  }, []);
+  const { data: taskList, isPending } = useQuery({
+    queryKey: ["tasks"],
+    queryFn: () => HttpService.listTask(),
+  });
 
-  const handleCheckedTask = (selectedTaskId: number) => {
-    const updatedTaskList = taskList.map((task) => {
-      const timeStampMilis = Date.now();
+  const createTaskMutation = useMutation({
+    mutationFn: ({ id, name, isActive }: NewTaskObject) => {
+      return HttpService.createTask(id, name, isActive);
+    },
 
-      if (task.id === selectedTaskId)
-        return { ...task, isActive: !task.isActive, updatedAt: timeStampMilis };
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      setNewTask("");
+    },
+  });
 
-      return task;
-    });
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id: number) => {
+      return HttpService.deleteTask(id);
+    },
 
-    setTaskList(updatedTaskList);
-  };
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
 
-  const handleEditTask = (editedTask: EditedTaskObject) => {
-    const updatedTaskList = taskList.map((task) => {
-      const timeStampMilis = Date.now();
+    onError: (err) => {
+      console.error(err);
+    },
+  });
 
-      if (task.id === editedTask.id)
-        return { ...task, name: editedTask.name, updatedAt: timeStampMilis };
+  const totalTask = taskList?.data ? taskList.data.length : 0;
 
-      return task;
-    });
+  const totalActiveTask = taskList?.data
+    ? taskList.data.filter((task) => task.isActive).length
+    : 0;
 
-    setTaskList(updatedTaskList);
-  };
+  const totalCompletedTask = taskList?.data
+    ? taskList.data.filter((task) => !task.isActive).length
+    : 0;
 
-  const handleDeleteTask = (selectedTaskId: number) => {
-    setTaskList(
-      taskList.filter(
-        (filteredTasklist) => filteredTasklist.id !== selectedTaskId,
-      ),
-    );
+  // const handleCheckedTask = (selectedTaskId: number) => {};
+
+  // const handleEditTask = (editedTask: EditedTaskObject) => {};
+
+  const handleDeleteTask = (id: number) => {
+    deleteTaskMutation.mutate(id);
   };
 
   const handleSelectStatus = (segment: Segment) => {
@@ -78,20 +80,11 @@ const HomePage = () => {
   const handleAddNewTask = () => {
     if (!newTask) return;
 
-    const timeStampMilis = Date.now();
+    const id = Date.now();
+    const name = newTask;
+    const isActive = true;
 
-    setTaskList([
-      ...taskList,
-      {
-        id: timeStampMilis,
-        name: newTask,
-        isActive: true,
-        createdAt: timeStampMilis,
-        updatedAt: null,
-      },
-    ]);
-
-    setNewTask("");
+    createTaskMutation.mutate({ id, name, isActive });
   };
 
   const handleInputNewTask = (value: string) => {
@@ -103,7 +96,7 @@ const HomePage = () => {
       <div className="w-125 rounded-3xl border-2 border-white">
         <section className="px-4.5 pt-4.5 pb-2.5">
           <WidgetStatsBar
-            isFetching={isFetching}
+            isPending={isPending}
             numOfTask={totalTask}
             numOfActive={totalActiveTask}
             numOfCompleted={totalCompletedTask}
@@ -130,9 +123,9 @@ const HomePage = () => {
             <TaskList
               status={selectedStatus}
               data={taskList}
-              isFetching={isFetching}
-              onChecked={handleCheckedTask}
-              onEdit={handleEditTask}
+              isPending={isPending}
+              onChecked={() => console.log("checked")}
+              onEdit={() => console.log("edited")}
               onDelete={handleDeleteTask}
             />
           </div>

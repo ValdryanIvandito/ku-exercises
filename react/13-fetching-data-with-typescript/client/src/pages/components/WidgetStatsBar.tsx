@@ -7,14 +7,14 @@ import {
 } from "@/components/Icon";
 
 interface WidgetStatsBarProps {
-  isFetching: boolean;
+  isPending: boolean;
   numOfTask: number;
   numOfActive: number;
   numOfCompleted: number;
 }
 
 const WidgetStatsBar = ({
-  isFetching,
+  isPending,
   numOfTask,
   numOfActive,
   numOfCompleted,
@@ -37,17 +37,17 @@ const WidgetStatsBar = ({
 
   const iconClipboardList = (
     <IconClipboardList
-      color={isFetching ? skeletonForegroundColor : purpleForegroundColor}
+      color={isPending ? skeletonForegroundColor : purpleForegroundColor}
     />
   );
   const iconLayoutList = (
     <IconLayoutList
-      color={isFetching ? skeletonForegroundColor : blueForegroundColor}
+      color={isPending ? skeletonForegroundColor : blueForegroundColor}
     />
   );
   const iconSquareCheck = (
     <IconSquareCheck
-      color={isFetching ? skeletonForegroundColor : greenForegroundColor}
+      color={isPending ? skeletonForegroundColor : greenForegroundColor}
     />
   );
 
@@ -55,7 +55,7 @@ const WidgetStatsBar = ({
     <>
       <h1 className="mb-4.5 text-2xl font-semibold">Todolist</h1>
       <div className="flex items-center justify-center gap-1.5">
-        {isFetching ? (
+        {isPending ? (
           <>
             <WidgetStatsSkeleton icon={iconClipboardList} />
             <WidgetStatsSkeleton icon={iconLayoutList} />
