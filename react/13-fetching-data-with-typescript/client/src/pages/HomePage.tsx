@@ -11,7 +11,7 @@ import { StatusEnum } from "@/types/Status";
 
 import type { Status } from "@/types/Status";
 import type { Segment } from "@/types/Segment";
-import type { NewTaskObject } from "@/types/Task";
+import type { NewTaskObject, EditedTaskObject } from "@/types/Task";
 
 const STATUS_SEGMENTS: Segment[] = [
   { value: StatusEnum.ALL, label: "All" },
@@ -41,6 +41,20 @@ const HomePage = () => {
     },
   });
 
+  const editTaskMutation = useMutation({
+    mutationFn: ({ id, name, isActive }: EditedTaskObject) => {
+      return HttpService.editedTask(id, name, isActive);
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
+
+    onError: (err) => {
+      console.error(err);
+    },
+  });
+
   const deleteTaskMutation = useMutation({
     mutationFn: (id: number) => {
       return HttpService.deleteTask(id);
@@ -65,9 +79,9 @@ const HomePage = () => {
     ? taskList.data.filter((task) => !task.isActive).length
     : 0;
 
-  // const handleCheckedTask = (selectedTaskId: number) => {};
-
-  // const handleEditTask = (editedTask: EditedTaskObject) => {};
+  const handleEditTask = ({ id, name, isActive }: EditedTaskObject) => {
+    editTaskMutation.mutate({ id, name, isActive });
+  };
 
   const handleDeleteTask = (id: number) => {
     deleteTaskMutation.mutate(id);
@@ -124,8 +138,7 @@ const HomePage = () => {
               status={selectedStatus}
               data={taskList}
               isPending={isPending}
-              onChecked={() => console.log("checked")}
-              onEdit={() => console.log("edited")}
+              onEdit={handleEditTask}
               onDelete={handleDeleteTask}
             />
           </div>

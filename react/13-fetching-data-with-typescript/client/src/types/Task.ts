@@ -10,9 +10,10 @@ export type NewTaskObject = {
   id: number;
   name: string;
   isActive: boolean;
-}
+};
 
 export type EditedTaskObject = {
   id: number;
-  name: string;
+  name?: string;
+  isActive?: boolean;
 };

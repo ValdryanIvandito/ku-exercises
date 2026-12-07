@@ -39,9 +39,33 @@ export const createTask = async (
 
 // PATCH => Edited task by ID
 
-// export const editedTask = () => {
+export const editedTask = async (
+  id: number,
+  name?: string,
+  isActive?: boolean,
+) => {
+  const url = `${Host}/api/todolist/${id}`;
+  const res = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name,
+      isActive,
+    }),
+  });
 
-// }
+  const json = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(
+      `Error Status: ${res.status}: ${json.message ?? "Something went wrong or unknown error"}`,
+    );
+  }
+
+  return json;
+};
 
 // DELETE => Deleted task by ID
 
@@ -51,7 +75,7 @@ export const deleteTask = async (id: number) => {
     method: "DELETE",
   });
 
-  if (res.status !== 204) {
+  if (!res.ok) {
     const json = await res.json().catch(() => ({}));
     throw new Error(
       `Error Status: ${res.status}: ${json.message ?? "Something went wrong or unknown error"}`,

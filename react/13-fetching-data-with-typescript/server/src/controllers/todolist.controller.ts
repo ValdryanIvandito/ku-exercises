@@ -53,7 +53,7 @@ export const editTaskController = async (
       return;
     }
 
-    res.json(editedTask);
+    res.json({ data: editedTask, meta: {} });
   } catch (error) {
     next(error);
   }

@@ -13,17 +13,11 @@ import type { ChangeEvent } from "react";
 interface TaskItemProps {
   task: TaskObject;
   isPending: boolean;
-  onChecked: (selectedTaskId: number) => void;
   onEdit: (editedTask: EditedTaskObject) => void;
   onDelete: (selectedTaskId: number) => void;
 }
 
-const TaskItem = ({
-  task,
-  onChecked,
-  onEdit,
-  onDelete,
-}: TaskItemProps) => {
+const TaskItem = ({ task, onEdit, onDelete }: TaskItemProps) => {
   const [toggleView, setToggleView] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [isDelete, setIsDelete] = useState(false);
@@ -40,6 +34,7 @@ const TaskItem = ({
       const editedTask = {
         id: task.id,
         name: editedTaskName,
+        isActive: task.isActive,
       };
 
       onEdit(editedTask);
@@ -70,7 +65,12 @@ const TaskItem = ({
   };
 
   const handleCheckTask = () => {
-    onChecked(task.id);
+    const checkedTask = {
+      id: task.id,
+      name: task.name,
+      isActive: !task.isActive,
+    };
+    onEdit(checkedTask);
   };
 
   return (

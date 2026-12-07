@@ -12,7 +12,6 @@ interface TaskListProps {
   status: Status;
   data: HttpResponse<TaskObject> | undefined;
   isPending: boolean;
-  onChecked: (selectedTaskId: number) => void;
   onEdit: (editedTask: EditedTaskObject) => void;
   onDelete: (selectedTaskId: number) => void;
 }
@@ -21,7 +20,6 @@ const TaskList = ({
   status,
   data,
   isPending,
-  onChecked,
   onEdit,
   onDelete,
 }: TaskListProps) => {
@@ -31,10 +29,6 @@ const TaskList = ({
 
   const handleEditTask = (editedTask: EditedTaskObject) => {
     onEdit(editedTask);
-  };
-
-  const handleCheckTask = (selectedTaskId: number) => {
-    onChecked(selectedTaskId);
   };
 
   let selectedTaskList = data?.data ? data.data : [];
@@ -73,7 +67,6 @@ const TaskList = ({
             key={task.id}
             task={task}
             isPending={isPending}
-            onChecked={handleCheckTask}
             onEdit={handleEditTask}
             onDelete={handleDeleteTask}
           />
