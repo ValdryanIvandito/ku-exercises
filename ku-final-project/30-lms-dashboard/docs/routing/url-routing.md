@@ -1,0 +1,9 @@
+/login
+/students
+/courses
+/schedule
+/live-sessions
+/assignments
+/mentors
+/organizations
+/settings

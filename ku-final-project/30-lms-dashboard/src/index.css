@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@theme {
+  --font-default: ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply text-base
+}

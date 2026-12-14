@@ -1,0 +1,3105 @@
+openapi: 3.0.3
+info:
+  title: KodingUp API
+  description: |
+    REST API for the KodingUp platform.
+
+    ## Authentication
+    All endpoints (except the ones explicitly marked public) require a **Firebase ID token**
+    sent as `Authorization: Bearer <idToken>`.
+
+    Three access levels exist:
+    - **Admin** — token must belong to a registered admin.
+    - **Student** — token must belong to a registered student.
+    - **User** — either an admin or a student.
+
+    A valid token that doesn't map to the required role returns `403`.
+
+    ## ID encoding (important!)
+    Entity IDs are 64-bit integers (Snowflake-style). Because JavaScript cannot safely
+    represent integers above 2^53, IDs are **serialized as strings in all responses**
+    (e.g. `"1234567890123456789"`).
+    In **request bodies**, ID fields must be sent as **JSON numbers** (the request
+    validator rejects strings for these fields).
+    In **query strings and path segments**, IDs are plain numeric strings.
+
+    ## Response envelope
+    Successful responses wrap the payload as `{ "data": ..., "meta": { ... } }`.
+    List endpoints usually include `meta.total` (total row count for pagination).
+
+    ## Errors
+    - `400` validation errors return `{ "errors": { "<field>": ["<message>", ...] } }`.
+    - `401`, `403`, `404`, `409`, `500` are returned with an **empty body** unless
+      documented otherwise on the operation.
+
+    ## Pagination
+    List endpoints use `offset` / `limit` query parameters. Both are **required**.
+  version: 1.0.0
+  contact:
+    name: KodingUp Backend
+
+servers:
+  # Relative, so Swagger UI calls whichever host served the docs.
+  - url: /
+    description: This API
+
+tags:
+  - name: Health
+  - name: Admin
+    description: Current admin profile
+  - name: Organizations
+  - name: Students
+  - name: Mentors
+  - name: Courses
+  - name: Course Sections
+    description: Sections are addressed by their `position` within a course, not by ID.
+  - name: Modules
+    description: >
+      Modules are addressed by their `position` within a section. Modules are polymorphic;
+      currently the only type is `video` (YouTube-backed).
+  - name: Module Attachments
+    description: Google Drive files attached to a module.
+  - name: Assignments
+  - name: Assignment Submissions
+  - name: Reports
+    description: >
+      Reports issued to students. Reports are polymorphic on `type`; currently the only
+      type is `english_placement`. A report stores only its raw scores — the bands,
+      totals, level labels and copy shown to the student are derived by the client.
+  - name: Live Sessions
+    description: Zoom-backed live sessions.
+  - name: Live Session Attendances
+  - name: Student Invitations
+  - name: ImageKit
+  - name: Calendar
+    description: >
+      iCalendar (.ics) subscription feed of the student's live sessions.
+      The public feed endpoint is authenticated by an opaque per-student token
+      embedded in the URL (calendar clients cannot send auth headers);
+      regenerating the token invalidates previously issued feed URLs.
+
+security:
+  - bearerAuth: []
+
+paths:
+  /v1/healthcheck:
+    get:
+      tags: [Health]
+      summary: Health check
+      operationId: healthCheck
+      security: []
+      responses:
+        "200":
+          description: Service is available
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  machineId:
+                    type: integer
+                  status:
+                    type: string
+                    example: available
+                  systemInfo:
+                    type: object
+                    properties:
+                      debug:
+                        type: boolean
+
+  # ─────────────────────────── Admin ───────────────────────────
+  /v1/admins/current:
+    get:
+      tags: [Admin]
+      summary: Get current admin profile
+      operationId: showCurrentAdmin
+      description: "**Admin only.**"
+      responses:
+        "200":
+          description: Current admin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Admin"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    patch:
+      tags: [Admin]
+      summary: Update current admin profile
+      operationId: updateCurrentAdmin
+      description: "**Admin only.** All fields optional; only provided fields are updated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+      responses:
+        "200":
+          description: Updated admin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Admin"
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ─────────────────────── Organizations ───────────────────────
+  /v1/organizations:
+    get:
+      tags: [Organizations]
+      summary: List organizations
+      operationId: listOrganizations
+      description: "**Admin or student.**"
+      parameters:
+        - $ref: "#/components/parameters/query"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Organizations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Organization" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Organizations]
+      summary: Create organization
+      operationId: createOrganization
+      description: "**Admin only.**"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201":
+          description: Created organization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Organization" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/organizations/{organizationId}:
+    parameters:
+      - $ref: "#/components/parameters/organizationId"
+    get:
+      tags: [Organizations]
+      summary: Get organization
+      operationId: getOrganization
+      description: "**Admin or student.**"
+      responses:
+        "200":
+          description: Organization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Organization" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Organizations]
+      summary: Update organization
+      operationId: updateOrganization
+      description: "**Admin only.**"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: Updated organization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Organization" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Organizations]
+      summary: Delete organization
+      operationId: deleteOrganization
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ────────────────────────── Students ─────────────────────────
+  /v1/students/current:
+    get:
+      tags: [Students]
+      summary: Get current student profile
+      operationId: showCurrentStudent
+      description: "**Student only.**"
+      responses:
+        "200":
+          description: Current student
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Student" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    patch:
+      tags: [Students]
+      summary: Update current student profile
+      operationId: updateCurrentStudent
+      description: "**Student only.** All fields optional; only provided fields are updated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Student" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/students:
+    get:
+      tags: [Students]
+      summary: List students
+      operationId: listStudents
+      description: >
+        **Admin only.** Ordered by creation date, newest first unless `sort` says
+        otherwise.
+      parameters:
+        - name: query
+          in: query
+          description: >
+            Filter by name (given, family or full), email, or student code —
+            a code such as `KU-0042` resolves to that student.
+          schema: { type: string }
+        - name: sort
+          in: query
+          description: >
+            `name` lists alphabetically, `id` by student code, `attendance` by
+            the share of required sessions attended. Omit for newest first.
+
+
+            Sorting by `attendance` implies the rollup whether or not
+            `withAttendanceSummary` is set: the order cannot be worked out
+            without it. Students with no finished required sessions have no
+            standing to rank and sort last in either direction, rather than
+            joining the students who attended nothing.
+          schema: { type: string, enum: [name, id, attendance] }
+        - name: direction
+          in: query
+          description: >
+            Applies to `sort` only, ascending by default. The unsorted list has
+            a direction of its own, newest first, and does not take one.
+          schema: { type: string, enum: [asc, desc] }
+        - name: withAttendanceSummary
+          in: query
+          description: >
+            Adds `attendanceSummary` to every row: how many of the finished
+            required live sessions in the student's organization they were
+            present for. Off by default, because it costs a pass over every one
+            of those sessions and the pickers that also read this endpoint only
+            need names.
+          schema: { type: boolean }
+        - $ref: "#/components/parameters/organizationIdQueryOptional"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Students
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Student" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/students/{studentId}:
+    parameters:
+      - $ref: "#/components/parameters/studentId"
+    get:
+      tags: [Students]
+      summary: Get student
+      operationId: getStudent
+      description: "**Admin only.**"
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Student" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Students]
+      summary: Update student
+      operationId: updateStudent
+      description: "**Admin only.** All fields optional; only provided fields are updated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Student" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Students]
+      summary: Delete student
+      operationId: deleteStudent
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/students/{studentId}/attendances:
+    get:
+      tags: [Students]
+      summary: List a student's live-session attendances
+      operationId: listStudentAttendances
+      description: >
+        **Admin only.** One row per finished session the student was expected
+        at, newest first, each carrying every join-to-leave stretch inside the
+        window the meeting actually ran.
+
+
+        The same rows and the same summary `/v1/students/current/attendances`
+        answers with, so an admin looking at a student and that student looking
+        at themselves read one record. It used to page the rolled-up
+        `LiveSessionAttendance` rows over a date range, which carried neither
+        the session title nor whether it was required, and could not draw a bar
+        with gaps in it.
+
+
+        With `organizationId`, the rows and the summary cover only that
+        organization's sessions, for an admin reading a moved student's record
+        one organization at a time. Without it, every organization the student
+        has been enrolled in counts.
+      parameters:
+        - $ref: "#/components/parameters/studentId"
+        - name: organizationId
+          in: query
+          required: false
+          description: Only this organization's sessions, in the rows and the summary.
+          schema: { $ref: "#/components/schemas/IDString" }
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Attendances
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/StudentAttendanceTimeline" }
+                  meta:
+                    { $ref: "#/components/schemas/StudentAttendanceListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────────────── Mentors ─────────────────────────
+  /v1/mentors:
+    get:
+      tags: [Mentors]
+      summary: List mentors
+      operationId: listMentors
+      description: "**Admin or student.** Note: this endpoint does not return `meta.total`."
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Mentors
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Mentor" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Mentors]
+      summary: Create mentor
+      operationId: createMentor
+      description: "**Admin only.**"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                [firstName, title, companyLogoUrl, shortDescription, longDescription, avatarUrl]
+              properties:
+                firstName: { type: string }
+                lastName: { type: string, nullable: true }
+                title: { type: string }
+                companyLogoUrl: { type: string, format: uri }
+                shortDescription: { type: string }
+                longDescription: { type: string }
+                avatarUrl: { type: string, format: uri }
+                expertises:
+                  type: array
+                  items: { type: string }
+      responses:
+        "201":
+          description: Created mentor
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Mentor" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/mentors/{mentorId}:
+    parameters:
+      - $ref: "#/components/parameters/mentorId"
+    get:
+      tags: [Mentors]
+      summary: Get mentor
+      operationId: getMentor
+      description: "**Admin or student.**"
+      responses:
+        "200":
+          description: Mentor
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Mentor" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Mentors]
+      summary: Update mentor
+      operationId: updateMentor
+      description: >
+        **Admin only.** All fields optional. If `expertises` is provided, it **replaces**
+        the mentor's entire expertise list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string, nullable: true }
+                title: { type: string }
+                companyLogoUrl: { type: string, format: uri }
+                shortDescription: { type: string }
+                longDescription: { type: string }
+                avatarUrl: { type: string, format: uri }
+                expertises:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: Updated mentor
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Mentor" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Mentors]
+      summary: Delete mentor
+      operationId: deleteMentor
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────────────── Courses ─────────────────────────
+  /v1/courses:
+    get:
+      tags: [Courses]
+      summary: List courses
+      operationId: listCourses
+      description: "**Admin or student.** Ordered by creation date, newest first."
+      parameters:
+        - name: query
+          in: query
+          description: Filter by title or description (partial match)
+          schema: { type: string }
+        - name: published
+          in: query
+          schema: { type: boolean }
+        - $ref: "#/components/parameters/organizationIdQueryOptional"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Courses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Course" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Courses]
+      summary: Create course
+      operationId: createCourse
+      description: "**Admin only.** New courses start unpublished."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mentorId, thumbnailUrl, title, description, organizationIds]
+              properties:
+                mentorId: { $ref: "#/components/schemas/IDInput" }
+                thumbnailUrl: { type: string, format: uri }
+                title: { type: string }
+                description: { type: string }
+                organizationIds:
+                  type: array
+                  items: { $ref: "#/components/schemas/IDInput" }
+      responses:
+        "201":
+          description: Created course
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Course" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/courses/{courseId}:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+    get:
+      tags: [Courses]
+      summary: Get course
+      operationId: getCourse
+      description: "**Admin or student.** Includes the IDs of organizations the course belongs to."
+      responses:
+        "200":
+          description: Course
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CourseWithOrganizations" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Courses]
+      summary: Update course
+      operationId: updateCourse
+      description: >
+        **Admin only.** All fields optional. Setting `published: true` stamps `publishedAt`
+        with the current time; `published: false` clears it. If `organizationIds` is provided
+        (non-empty), the course's organization links are reconciled to that list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mentorId: { $ref: "#/components/schemas/IDInput" }
+                thumbnailUrl: { type: string, format: uri }
+                title: { type: string }
+                description: { type: string }
+                published: { type: boolean }
+                organizationIds:
+                  type: array
+                  items: { $ref: "#/components/schemas/IDInput" }
+      responses:
+        "200":
+          description: Updated course
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Course" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Courses]
+      summary: Delete course
+      operationId: deleteCourse
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/courses/{courseId}/count:
+    get:
+      tags: [Courses]
+      summary: Get course totals (modules and duration)
+      operationId: countCourseModulesAndDuration
+      description: "**Admin or student.**"
+      parameters:
+        - $ref: "#/components/parameters/courseId"
+      responses:
+        "200":
+          description: Totals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CourseTotals" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────────── Course Sections ─────────────────────
+  /v1/courses/{courseId}/sections:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+    get:
+      tags: [Course Sections]
+      summary: List course sections
+      operationId: listCourseSections
+      description: "**Admin or student.**"
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Sections
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CourseSection" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Course Sections]
+      summary: Create course section
+      operationId: createCourseSection
+      description: "**Admin only.** The section is appended at the last position."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201":
+          description: Created section
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CourseSection" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/courses/{courseId}/sections/{sectionPosition}:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+      - $ref: "#/components/parameters/sectionPosition"
+    get:
+      tags: [Course Sections]
+      summary: Get course section
+      operationId: getCourseSection
+      description: "**Admin or student.**"
+      responses:
+        "200":
+          description: Section
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CourseSection" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Course Sections]
+      summary: Update course section
+      operationId: updateCourseSection
+      description: "**Admin only.**"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: Updated section
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CourseSection" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Course Sections]
+      summary: Delete course section
+      operationId: deleteCourseSection
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/courses/{courseId}/sections/{sectionPosition}/count:
+    get:
+      tags: [Course Sections]
+      summary: Get section totals (modules and duration)
+      operationId: countSectionModulesAndDuration
+      description: "**Admin or student.**"
+      parameters:
+        - $ref: "#/components/parameters/courseId"
+        - $ref: "#/components/parameters/sectionPosition"
+      responses:
+        "200":
+          description: Totals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CourseSectionTotals" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/courses/{courseId}/sections/{sectionPosition}/move:
+    post:
+      tags: [Course Sections]
+      summary: Move course section to a new position
+      operationId: moveCourseSection
+      description: "**Admin only.** Other sections are re-numbered accordingly."
+      parameters:
+        - $ref: "#/components/parameters/courseId"
+        - $ref: "#/components/parameters/sectionPosition"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position]
+              properties:
+                position:
+                  type: integer
+                  minimum: 1
+                  description: Target position (1-based)
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────────────── Modules ─────────────────────────
+  /v1/courses/{courseId}/sections/{sectionPosition}/modules:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+      - $ref: "#/components/parameters/sectionPosition"
+    get:
+      tags: [Modules]
+      summary: List modules in a section
+      operationId: listModules
+      description: "**Admin or student.**"
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Modules
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ModuleVideo" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Modules]
+      summary: Create module
+      operationId: createModule
+      description: >
+        **Admin only.** Currently only `type: "video"` is supported. A video plays from one
+        of two sources. With `source: "youtube_url"`, `assetUrl` must be a YouTube URL and
+        the duration is fetched from YouTube automatically. With `source: "live_session"`,
+        `liveSessionId` names a class that has a recording; the module plays that recording
+        once it has been uploaded to YouTube, and students do not see it before then.
+        The module is appended at the last position. A `liveSessionId` for a class with no
+        recording is refused with 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, type, source]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                type:
+                  type: string
+                  enum: [video]
+                source: { $ref: "#/components/schemas/VideoModuleSource" }
+                assetUrl:
+                  type: string
+                  format: uri
+                  description: YouTube video URL. Required when `source` is `youtube_url`.
+                liveSessionId:
+                  allOf: [{ $ref: "#/components/schemas/IDString" }]
+                  description: Required when `source` is `live_session`.
+      responses:
+        "201":
+          description: Created module
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ModuleVideo" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/NoRecording" }
+
+  /v1/courses/{courseId}/sections/{sectionPosition}/modules/{modulePosition}:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+      - $ref: "#/components/parameters/sectionPosition"
+      - $ref: "#/components/parameters/modulePosition"
+    get:
+      tags: [Modules]
+      summary: Get module
+      operationId: getModule
+      description: "**Admin or student.**"
+      responses:
+        "200":
+          description: Module
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ModuleVideo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Modules]
+      summary: Update module
+      operationId: updateModule
+      description: >
+        **Admin only.** All fields optional. `source` may switch a video between a YouTube
+        URL and a class recording; switching to `youtube_url` needs `assetUrl` (a valid
+        YouTube URL, whose duration is refreshed from YouTube) and switching to
+        `live_session` needs `liveSessionId`. A `liveSessionId` for a class with no
+        recording is refused with 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                source: { $ref: "#/components/schemas/VideoModuleSource" }
+                assetUrl:
+                  type: string
+                  format: uri
+                  description: YouTube video URL
+                liveSessionId: { $ref: "#/components/schemas/IDString" }
+      responses:
+        "200":
+          description: Updated module
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ModuleVideo" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/NoRecording" }
+    delete:
+      tags: [Modules]
+      summary: Delete module
+      operationId: deleteModule
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/courses/{courseId}/sections/{sectionPosition}/modules/{modulePosition}/move:
+    post:
+      tags: [Modules]
+      summary: Move module to a new position
+      operationId: moveModule
+      description: "**Admin only.** Other modules in the section are re-numbered accordingly."
+      parameters:
+        - $ref: "#/components/parameters/courseId"
+        - $ref: "#/components/parameters/sectionPosition"
+        - $ref: "#/components/parameters/modulePosition"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position]
+              properties:
+                position:
+                  type: integer
+                  minimum: 1
+                  description: Target position (1-based)
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────────── Module Attachments ──────────────────
+  /v1/courses/{courseId}/sections/{sectionPosition}/modules/{modulePosition}/attachments:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+      - $ref: "#/components/parameters/sectionPosition"
+      - $ref: "#/components/parameters/modulePosition"
+    get:
+      tags: [Module Attachments]
+      summary: List module attachments
+      operationId: listModuleAttachments
+      description: "**Admin or student.**"
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Attachments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ModuleAttachment" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Module Attachments]
+      summary: Create module attachment
+      operationId: createModuleAttachment
+      description: >
+        **Admin only.** `googleDriveUrl` must be a Google Drive file URL. File name, MIME
+        type, and size are fetched from Google Drive automatically.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [googleDriveUrl]
+              properties:
+                googleDriveUrl:
+                  type: string
+                  format: uri
+      responses:
+        "201":
+          description: Created attachment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ModuleAttachment" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/courses/{courseId}/sections/{sectionPosition}/modules/{modulePosition}/attachments/{attachmentId}:
+    parameters:
+      - $ref: "#/components/parameters/courseId"
+      - $ref: "#/components/parameters/sectionPosition"
+      - $ref: "#/components/parameters/modulePosition"
+      - $ref: "#/components/parameters/attachmentId"
+    get:
+      tags: [Module Attachments]
+      summary: Get module attachment
+      operationId: getModuleAttachment
+      description: "**Admin or student.**"
+      responses:
+        "200":
+          description: Attachment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ModuleAttachment" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Module Attachments]
+      summary: Update module attachment
+      operationId: updateModuleAttachment
+      description: >
+        **Admin only.** Replaces the attachment with the file at `googleDriveUrl`; metadata
+        is re-fetched from Google Drive.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [googleDriveUrl]
+              properties:
+                googleDriveUrl:
+                  type: string
+                  format: uri
+      responses:
+        "200":
+          description: Updated attachment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ModuleAttachment" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Module Attachments]
+      summary: Delete module attachment
+      operationId: deleteModuleAttachment
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────── Assignments ───────────────────────
+  /v1/assignments:
+    get:
+      tags: [Assignments]
+      summary: List assignments
+      operationId: listAssignments
+      description: |
+        **Admin or student.** Behavior depends on the caller's role:
+        - **Admin**: `organizationId` is **required**; `published` filter is available.
+        - **Student**: scoped to the student's own organization; only published assignments
+          are returned; `status` filter (`ongoing` / `completed`, relative to `dueAt`)
+          is available. `organizationId` and `published` are not used.
+      parameters:
+        - name: query
+          in: query
+          description: Filter by title (partial match)
+          schema: { type: string }
+        - name: organizationId
+          in: query
+          description: "**Admin only, required for admins.**"
+          schema: { $ref: "#/components/schemas/IDString" }
+        - name: published
+          in: query
+          description: "**Admin only.**"
+          schema: { type: boolean }
+        - name: status
+          in: query
+          description: "**Student only.**"
+          schema:
+            type: string
+            enum: [ongoing, completed]
+        - name: availableAtFrom
+          in: query
+          schema: { type: string, format: date-time }
+        - name: availableAtTo
+          in: query
+          schema: { type: string, format: date-time }
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Assignments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Assignment" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Assignments]
+      summary: Create assignment
+      operationId: createAssignment
+      description: "**Admin only.** New assignments start unpublished."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                [organizationId, title, shortDescription, longDescription, availableAt, dueAt]
+              properties:
+                organizationId: { $ref: "#/components/schemas/IDInput" }
+                title: { type: string }
+                shortDescription: { type: string }
+                longDescription: { type: string }
+                availableAt: { type: string, format: date-time }
+                dueAt: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Created assignment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Assignment" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/assignments/{assignmentId}:
+    parameters:
+      - $ref: "#/components/parameters/assignmentId"
+    get:
+      tags: [Assignments]
+      summary: Get assignment
+      operationId: getAssignment
+      description: >
+        **Admin or student.** Students can only access assignments in their own
+        organization (others return 404).
+      responses:
+        "200":
+          description: Assignment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Assignment" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Assignments]
+      summary: Update assignment
+      operationId: updateAssignment
+      description: >
+        **Admin only.** All fields optional. Setting `published: true` stamps `publishedAt`
+        with the current time; `published: false` clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizationId: { $ref: "#/components/schemas/IDInput" }
+                title: { type: string }
+                shortDescription: { type: string }
+                longDescription: { type: string }
+                availableAt: { type: string, format: date-time }
+                dueAt: { type: string, format: date-time }
+                published: { type: boolean }
+      responses:
+        "200":
+          description: Updated assignment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Assignment" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Assignments]
+      summary: Delete assignment
+      operationId: deleteAssignment
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────── Reports ────────────────────────
+  /v1/reports:
+    get:
+      tags: [Reports]
+      summary: List reports
+      operationId: listReports
+      description: |
+        **Admin or student.** Behavior depends on the caller's role:
+        - **Admin**: all students' reports; filterable by `organizationId`, `studentId`,
+          `type` and `published`. Unpublished reports are included.
+        - **Student**: scoped to the student's own reports and to **published** reports
+          only. `organizationId`, `studentId` and `published` are not used.
+      parameters:
+        - name: organizationId
+          in: query
+          description: "**Admin only.**"
+          schema: { $ref: "#/components/schemas/IDString" }
+        - name: studentId
+          in: query
+          description: "**Admin only.**"
+          schema: { $ref: "#/components/schemas/IDString" }
+        - name: type
+          in: query
+          schema: { type: string, enum: [english_placement] }
+        - name: published
+          in: query
+          description: "**Admin only.**"
+          schema: { type: boolean }
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Report" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Reports]
+      summary: Create report
+      operationId: createReport
+      description: >
+        **Admin only.** `type` selects the payload shape. New reports start unpublished
+        and are therefore invisible to the student until published.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/EnglishPlacementReportCreate"
+              discriminator:
+                propertyName: type
+      responses:
+        "201":
+          description: Created report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Report" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/reports/{reportId}:
+    parameters:
+      - $ref: "#/components/parameters/reportId"
+    get:
+      tags: [Reports]
+      summary: Get report
+      operationId: getReport
+      description: >
+        **Admin or student.** Students can only access their own published reports;
+        anything else returns 404.
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Report" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Reports]
+      summary: Update report
+      operationId: updateReport
+      description: >
+        **Admin only.** All fields optional; the accepted score fields depend on the
+        report's `type`. Setting `published: true` stamps `publishedAt` with the current
+        time (an already-published report keeps its original timestamp);
+        `published: false` clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                studentId: { $ref: "#/components/schemas/IDInput" }
+                mcqScore:
+                  type: integer
+                  minimum: 0
+                  maximum: 90
+                  description: "`english_placement` only."
+                writingScore:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                  description: "`english_placement` only."
+                published: { type: boolean }
+      responses:
+        "200":
+          description: Updated report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Report" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Reports]
+      summary: Delete report
+      operationId: deleteReport
+      description: "**Admin only.** Deletes the type-specific detail row as well."
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────── Assignment Submissions ──────────────────
+  /v1/assignments/{assignmentId}/submission:
+    get:
+      tags: [Assignment Submissions]
+      summary: Get the current student's submission for an assignment
+      operationId: getCurrentStudentSubmission
+      description: "**Student only.** Returns 404 if the student has not submitted."
+      parameters:
+        - $ref: "#/components/parameters/assignmentId"
+      responses:
+        "200":
+          description: Submission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/AssignmentSubmission" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/assignments/{assignmentId}/submissions:
+    get:
+      tags: [Assignment Submissions]
+      summary: List submissions for an assignment
+      operationId: listAssignmentSubmissions
+      description: "**Admin only.**"
+      parameters:
+        - $ref: "#/components/parameters/assignmentId"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Submissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AssignmentSubmission" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/assignments/{assignmentId}/submissions/{submissionId}:
+    parameters:
+      - $ref: "#/components/parameters/assignmentId"
+      - $ref: "#/components/parameters/submissionId"
+    get:
+      tags: [Assignment Submissions]
+      summary: Get submission
+      operationId: getAssignmentSubmission
+      description: "**Admin only.**"
+      responses:
+        "200":
+          description: Submission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/AssignmentSubmission" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Assignment Submissions]
+      summary: Delete submission
+      operationId: deleteAssignmentSubmission
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ────────────────────────── Live Sessions ────────────────────
+  /v1/live-sessions:
+    get:
+      tags: [Live Sessions]
+      summary: List live sessions
+      operationId: listLiveSessions
+      description: |
+        **Admin or student.** Ordered by `startAt`, newest first. Behavior depends on role:
+        - **Admin**: `organizationId` is **required**; `query` filter available. Each item
+          includes `zoomJoinUrl` (the meeting host/join URL).
+        - **Student**: scoped to the student's own organization; `organizationId` and
+          `query` are not used. Items do **not** include `zoomJoinUrl` — use
+          `GET /v1/live-sessions/{liveSessionId}` or register to obtain a join URL.
+      parameters:
+        - name: query
+          in: query
+          description: "**Admin only.** Filter by title (partial match)."
+          schema: { type: string }
+        - name: organizationId
+          in: query
+          description: "**Admin only, required for admins.**"
+          schema: { $ref: "#/components/schemas/IDString" }
+        - name: startAtFrom
+          in: query
+          schema: { type: string, format: date-time }
+        - name: startAtTo
+          in: query
+          schema: { type: string, format: date-time }
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Live sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/LiveSession" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Live Sessions]
+      summary: Create live session
+      operationId: createLiveSession
+      description: "**Admin only.** A Zoom meeting is created automatically for the session."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId, title, description, startAt, endAt]
+              properties:
+                organizationId: { $ref: "#/components/schemas/IDInput" }
+                title: { type: string }
+                description: { type: string }
+                startAt: { type: string, format: date-time }
+                endAt: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Created live session (includes the Zoom join URL)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSession" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/live-sessions/{liveSessionId}:
+    parameters:
+      - $ref: "#/components/parameters/liveSessionId"
+    get:
+      tags: [Live Sessions]
+      summary: Get live session
+      operationId: getLiveSession
+      description: >
+        **Admin or student.** Students can only access sessions in their own organization
+        (others return 404). For admins, `zoomJoinUrl` is always present. For students,
+        `zoomJoinUrl` is present only if the student has registered for the session.
+      responses:
+        "200":
+          description: Live session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSession" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Live Sessions]
+      summary: Update live session
+      operationId: updateLiveSession
+      description: >
+        **Admin only.** All fields optional. Note: updating `startAt`/`endAt` updates the
+        database record only — the Zoom meeting itself is not rescheduled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizationId: { $ref: "#/components/schemas/IDInput" }
+                title: { type: string }
+                description: { type: string }
+                url:
+                  type: string
+                  description: Accepted but currently ignored by the server.
+                startAt: { type: string, format: date-time }
+                endAt: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Updated live session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSession" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Live Sessions]
+      summary: Delete live session
+      operationId: deleteLiveSession
+      description: "**Admin only.** Also deletes the associated Zoom meeting."
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/live-session-recordings:
+    get:
+      tags: [Live Sessions]
+      summary: List recordings
+      operationId: listLiveSessionRecordings
+      description: >
+        **Admin only.** Feeds the recording picker: every class that has a recording,
+        across all organizations, newest `startAt` first.
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - name: query
+          in: query
+          required: false
+          description: Case-insensitive match on the class title
+          schema: { type: string }
+      responses:
+        "200":
+          description: Recordings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/LiveSessionWithRecording" }
+                  meta:
+                    type: object
+                    properties:
+                      total: { type: integer }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/live-sessions/{liveSessionId}/recording/retry:
+    parameters:
+      - $ref: "#/components/parameters/liveSessionId"
+    post:
+      tags: [Live Sessions]
+      summary: Retry a failed recording
+      operationId: retryLiveSessionRecording
+      description: >
+        **Admin only.** Puts a `failed` recording back in the queue. Any other status is
+        refused with 409 and left untouched.
+      responses:
+        "200":
+          description: The recording's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSessionRecordingState" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The recording is not `failed`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrors" }
+              example: { errors: { status: ["only a failed recording can be retried"] } }
+
+  /v1/live-sessions/{liveSessionId}/video-modules:
+    parameters:
+      - $ref: "#/components/parameters/liveSessionId"
+    get:
+      tags: [Live Sessions]
+      summary: List the modules that play a class
+      operationId: listLiveSessionVideoModules
+      description: >
+        **Admin only.** Shows what deleting or re-recording the class reaches.
+      responses:
+        "200":
+          description: Modules that use this class as their source
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/LiveSessionVideoModuleUsage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/live-sessions/{liveSessionId}/register:
+    post:
+      tags: [Live Sessions]
+      summary: Register the current student for a live session
+      operationId: registerLiveSession
+      description: >
+        **Student only.** Registers the student as a Zoom meeting registrant (idempotent —
+        registering twice returns the existing registration). The response includes the
+        student's personal `zoomJoinUrl`. Sessions outside the student's organization
+        return 404.
+      parameters:
+        - $ref: "#/components/parameters/liveSessionId"
+      responses:
+        "200":
+          description: Live session with the student's join URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSession" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ─────────────────── Live Session Attendances ────────────────
+  /v1/live-sessions/{liveSessionId}/attendances:
+    parameters:
+      - $ref: "#/components/parameters/liveSessionId"
+    get:
+      tags: [Live Session Attendances]
+      summary: List attendances for a live session
+      operationId: listLiveSessionAttendances
+      description: "**Admin only.**"
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Attendances
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/LiveSessionAttendance" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Live Session Attendances]
+      summary: Create attendance record
+      operationId: createLiveSessionAttendance
+      description: "**Admin only.**"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, firstJoinedAt, lastLeftAt, duration]
+              properties:
+                studentId: { $ref: "#/components/schemas/IDInput" }
+                firstJoinedAt: { type: string, format: date-time }
+                lastLeftAt: { type: string, format: date-time }
+                duration:
+                  type: integer
+                  description: Total time attended, in seconds
+      responses:
+        "201":
+          description: Created attendance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSessionAttendance" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/live-sessions/{liveSessionId}/attendances/{attendanceId}:
+    parameters:
+      - $ref: "#/components/parameters/liveSessionId"
+      - $ref: "#/components/parameters/attendanceId"
+    get:
+      tags: [Live Session Attendances]
+      summary: Get attendance record
+      operationId: getLiveSessionAttendance
+      description: "**Admin only.**"
+      responses:
+        "200":
+          description: Attendance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSessionAttendance" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Live Session Attendances]
+      summary: Update attendance record
+      operationId: updateLiveSessionAttendance
+      description: "**Admin only.** All fields optional."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                studentId: { $ref: "#/components/schemas/IDInput" }
+                firstJoinedAt: { type: string, format: date-time }
+                lastLeftAt: { type: string, format: date-time }
+                duration:
+                  type: integer
+                  description: Total time attended, in seconds
+      responses:
+        "200":
+          description: Updated attendance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/LiveSessionAttendance" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Live Session Attendances]
+      summary: Delete attendance record
+      operationId: deleteLiveSessionAttendance
+      description: "**Admin only.**"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────── Student Invitations ───────────────────
+  /v1/student-invitations:
+    get:
+      tags: [Student Invitations]
+      summary: List student invitations
+      operationId: listStudentInvitations
+      description: "**Admin only.** Ordered by creation date, newest first."
+      parameters:
+        - name: query
+          in: query
+          description: Filter by email (partial match)
+          schema: { type: string }
+        - $ref: "#/components/parameters/organizationIdQueryOptional"
+        - name: status
+          in: query
+          description: >
+            Filter by the derived lifecycle status. `accepted` wins over `revoked`,
+            and only an invitation nobody settled can be `expired`, so the four
+            values partition the list without overlap.
+          schema:
+            type: string
+            enum: [accepted, revoked, expired, pending]
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: Invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/StudentInvitation" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Student Invitations]
+      summary: Create student invitation
+      operationId: createStudentInvitation
+      description: >
+        **Admin only.** Creates an invitation (valid for 24 hours) and emails a signed
+        onboarding link to the student. The link is also returned in `meta.link`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId, email]
+              properties:
+                organizationId: { $ref: "#/components/schemas/IDInput" }
+                email: { type: string, format: email }
+      responses:
+        "201":
+          description: Created invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/StudentInvitation" }
+                  meta:
+                    type: object
+                    properties:
+                      link:
+                        type: string
+                        format: uri
+                        description: Signed invitation acceptance URL
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Email was already invited
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrors" }
+
+  /v1/student-invitations/{invitationId}:
+    get:
+      tags: [Student Invitations]
+      summary: Get student invitation
+      operationId: getStudentInvitation
+      description: "**Admin only.**"
+      parameters:
+        - $ref: "#/components/parameters/invitationId"
+      responses:
+        "200":
+          description: Invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/StudentInvitation" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/student-invitations/{invitationId}/regenerate:
+    get:
+      tags: [Student Invitations]
+      summary: Regenerate invitation URL
+      operationId: regenerateStudentInvitationUrl
+      description: >
+        **Admin only.** Extends the invitation expiry by 24 hours and returns a fresh
+        signed link. Fails with 400 if the invitation was already accepted or revoked.
+      parameters:
+        - $ref: "#/components/parameters/invitationId"
+      responses:
+        "200":
+          description: New invitation link
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      link:
+                        type: string
+                        format: uri
+        "400":
+          description: Invitation already accepted or revoked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrors" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/student-invitations/{invitationId}/revoke:
+    post:
+      tags: [Student Invitations]
+      summary: Revoke student invitation
+      operationId: revokeStudentInvitation
+      description: >
+        **Admin only.** Idempotent — revoking an already-revoked invitation returns 204.
+        Returns 409 if the invitation was already accepted.
+      parameters:
+        - $ref: "#/components/parameters/invitationId"
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/student-invitations/{invitationId}/accept:
+    post:
+      tags: [Student Invitations]
+      summary: Accept student invitation (public)
+      operationId: acceptStudentInvitation
+      description: >
+        **Public** — used by the onboarding page. `expires` and `signature` come from the
+        signed invitation link. Creates the Firebase user and the student record.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/invitationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, firstName, gender, expires, signature]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                firstName: { type: string }
+                lastName: { type: string, nullable: true }
+                gender:
+                  type: string
+                  enum: [man, woman]
+                expires:
+                  type: integer
+                  format: int64
+                  description: Unix timestamp from the invitation link (`expires` query param)
+                signature:
+                  type: string
+                  description: HMAC signature from the invitation link (`signature` query param)
+      responses:
+        "201":
+          description: Created student account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Student" }
+        "400":
+          description: Validation failed, invitation expired, or invalid signature
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrors" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: A student with this email already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrors" }
+
+  /v1/student-invitations/{invitationId}/verify:
+    get:
+      tags: [Student Invitations]
+      summary: Verify student invitation (public)
+      operationId: verifyStudentInvitation
+      description: >
+        **Public** — used by the onboarding page to resolve the invited email address.
+        Returns 400 if the invitation has expired.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/invitationId"
+      responses:
+        "200":
+          description: Invitation is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      invitationId: { $ref: "#/components/schemas/IDString" }
+                      email: { type: string, format: email }
+        "400":
+          description: Invitation expired
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrors" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ────────────────────────── ImageKit ─────────────────────────
+  /v1/imagekit/signature:
+    get:
+      tags: [ImageKit]
+      summary: Get ImageKit upload authentication parameters (public)
+      operationId: getImageKitSignature
+      description: "**Public** — used by clients to perform direct uploads to ImageKit."
+      security: []
+      responses:
+        "200":
+          description: Upload authentication parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      expire:
+                        type: integer
+                        format: int64
+                        description: Unix timestamp
+                      signature: { type: string }
+                      publicKey: { type: string }
+
+  # ────────────────────────── Calendar ─────────────────────────
+  /v1/students/current/calendar-feed:
+    get:
+      tags: [Calendar]
+      summary: Get current student's calendar subscription URLs
+      operationId: getCalendarFeedURLs
+      description: >
+        **Student** — returns the URLs used to subscribe to the student's
+        calendar feed, creating the underlying feed token on first call
+        (subsequent calls return the same URLs).
+
+
+        `webcalUrl` opens Apple Calendar (and other webcal-aware clients)
+        directly. `googleCalendarUrl` deep-links to Google Calendar's
+        "add calendar from URL" flow (note: Google fetches the feed from its
+        own servers, so it cannot subscribe to a localhost feed, and refreshes
+        roughly every 12–24 hours). `feedUrl` is the plain HTTPS fallback for
+        download/manual import.
+
+
+        Treat these URLs like a password: anyone with the URL can read the
+        student's schedule.
+      responses:
+        "200":
+          description: Calendar subscription URLs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CalendarFeedURLs" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/students/current/calendar-feed/regenerate:
+    post:
+      tags: [Calendar]
+      summary: Regenerate current student's calendar feed token
+      operationId: regenerateCalendarFeedURLs
+      description: >
+        **Student** — replaces the student's feed token and returns the new
+        subscription URLs. Previously issued feed URLs stop working
+        immediately (they return 404). Existing calendar subscriptions must be
+        re-added with the new URL.
+      responses:
+        "200":
+          description: New calendar subscription URLs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CalendarFeedURLs" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/calendar-feeds/{token}/kodingup.ics:
+    get:
+      tags: [Calendar]
+      summary: Calendar subscription feed (public)
+      operationId: getCalendarFeed
+      description: >
+        **Public** — iCalendar (RFC 5545) feed consumed by calendar clients.
+        The opaque `token` path segment is the credential; there is no other
+        authentication. Contains the live sessions of the student's
+        organization, from 6 months in the past onward. All date-times are in
+        UTC. Supports conditional requests via `ETag`/`If-None-Match`.
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+          description: Opaque per-student feed token (base64url, 43 characters)
+      responses:
+        "200":
+          description: iCalendar document
+          headers:
+            ETag:
+              schema: { type: string }
+              description: Strong validator (SHA-256 of the body)
+            Cache-Control:
+              schema: { type: string }
+              example: private, max-age=3600
+          content:
+            text/calendar:
+              schema: { type: string }
+              example: |
+                BEGIN:VCALENDAR
+                PRODID:-//KodingUp//KodingUp Calendar 1.0//EN
+                VERSION:2.0
+                CALSCALE:GREGORIAN
+                METHOD:PUBLISH
+                NAME:KodingUp
+                X-WR-CALNAME:KodingUp
+                X-WR-TIMEZONE:Asia/Jakarta
+                REFRESH-INTERVAL;VALUE=DURATION:PT1H
+                X-PUBLISHED-TTL:PT1H
+                BEGIN:VEVENT
+                UID:live-session-1234567890@kodingup.com
+                DTSTAMP:20260810T041500Z
+                DTSTART:20260901T130000Z
+                DTEND:20260901T150000Z
+                SUMMARY:Intro to Go
+                DESCRIPTION:Bring a laptop.
+                LAST-MODIFIED:20260810T041500Z
+                END:VEVENT
+                END:VCALENDAR
+        "304":
+          description: Not modified (If-None-Match matched the current ETag)
+        "404":
+          description: Unknown or revoked token (empty body)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Firebase ID token
+
+  parameters:
+    offset:
+      name: offset
+      in: query
+      required: true
+      schema: { type: integer, minimum: 0 }
+      description: Number of rows to skip
+    limit:
+      name: limit
+      in: query
+      required: true
+      schema: { type: integer, minimum: 1 }
+      description: Maximum number of rows to return
+    query:
+      name: query
+      in: query
+      schema: { type: string }
+      description: Free-text filter (partial match)
+    organizationIdQueryOptional:
+      name: organizationId
+      in: query
+      schema: { $ref: "#/components/schemas/IDString" }
+      description: Filter by organization
+    organizationId:
+      name: organizationId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    studentId:
+      name: studentId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    mentorId:
+      name: mentorId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    courseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    sectionPosition:
+      name: sectionPosition
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      description: 1-based position of the section within the course
+    modulePosition:
+      name: modulePosition
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      description: 1-based position of the module within the section
+    attachmentId:
+      name: attachmentId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    assignmentId:
+      name: assignmentId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    submissionId:
+      name: submissionId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    reportId:
+      name: reportId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    liveSessionId:
+      name: liveSessionId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    attendanceId:
+      name: attendanceId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+    invitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/IDString" }
+
+  responses:
+    NoContent:
+      description: Success, no content
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationErrors"
+    Unauthorized:
+      description: Missing or invalid bearer token (empty body)
+    Forbidden:
+      description: Token valid but user lacks the required role (empty body)
+    NotFound:
+      description: Resource not found (empty body)
+    NoRecording:
+      description: The `liveSessionId` names a class that has no recording
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationErrors" }
+          example: { errors: { liveSessionId: ["liveSessionId has no recording"] } }
+    Conflict:
+      description: Edit conflict — the resource was modified concurrently; retry (empty body)
+
+  schemas:
+    IDString:
+      type: string
+      pattern: '^\d+$'
+      description: >
+        64-bit integer ID serialized as a string (JavaScript-safe).
+      example: "1234567890123456789"
+
+    IDInput:
+      type: integer
+      format: int64
+      description: >
+        64-bit integer ID. In request bodies this MUST be sent as a JSON number
+        (strings are rejected by validation). Note that responses return the same
+        ID as a string. Beware of precision loss when constructing this value in
+        JavaScript from a response ID — IDs above 2^53 cannot be safely represented
+        as JS numbers; use `JSON.parse`/serializer tricks or a BigInt-aware JSON
+        library if IDs exceed that range.
+      example: 1234567890123456789
+
+    CalendarFeedURLs:
+      type: object
+      required: [feedUrl, webcalUrl, googleCalendarUrl]
+      properties:
+        feedUrl:
+          type: string
+          format: uri
+          description: Plain HTTPS URL of the .ics feed (download/manual import fallback)
+          example: "https://api.kodingup.com/v1/calendar-feeds/aBcDeF.../kodingup.ics"
+        webcalUrl:
+          type: string
+          format: uri
+          description: webcal:// URL that opens Apple Calendar and other webcal-aware clients
+          example: "webcal://api.kodingup.com/v1/calendar-feeds/aBcDeF.../kodingup.ics"
+        googleCalendarUrl:
+          type: string
+          format: uri
+          description: Deep link to Google Calendar's "add calendar from URL" flow
+          example: "https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fapi.kodingup.com%2F..."
+
+    ValidationErrors:
+      type: object
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+      example:
+        errors:
+          title: ["title is required"]
+
+    ListMeta:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of rows matching the filter (across all pages)
+
+    Organization:
+      type: object
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Admin:
+      type: object
+      required: [id, email, firstName, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName:
+          type: string
+          nullable: true
+          description: Omitted when null
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Student:
+      type: object
+      required: [id, organizationId, email, firstName, gender, code, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        organizationId: { $ref: "#/components/schemas/IDString" }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName:
+          type: string
+          nullable: true
+          description: Omitted when null
+        gender:
+          type: string
+          enum: [man, woman]
+        code:
+          type: string
+          nullable: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        organization:
+          allOf: [{ $ref: "#/components/schemas/Organization" }]
+          description: Present only when the endpoint populates the relation
+        attendanceSummary:
+          allOf: [{ $ref: "#/components/schemas/StudentAttendanceSummary" }]
+          description: Present only when the request asks for it
+
+    StudentAttendanceSegment:
+      type: object
+      description: >
+        One join-to-leave stretch. Zoom reports one per join session, so a
+        student who drops and rejoins produces several.
+      required: [joinedAt, leftAt]
+      properties:
+        joinedAt: { type: string, format: date-time }
+        leftAt: { type: string, format: date-time }
+
+    StudentAttendanceTimeline:
+      type: object
+      description: >
+        One live session as the attendance bar needs it: the window to draw
+        against, and every stretch the student was in it.
+      required: [liveSessionId, title, startAt, endAt, segments, isRequired]
+      properties:
+        liveSessionId: { $ref: "#/components/schemas/IDString" }
+        title: { type: string }
+        startAt:
+          type: string
+          format: date-time
+          description: >
+            When the meeting actually ran where that is known, falling back to
+            the session's scheduled window. Measuring against the schedule
+            would count a mentor wrapping up early against every attendee.
+        endAt: { type: string, format: date-time }
+        segments:
+          type: array
+          description: >
+            Empty for a session the student was expected at but never joined,
+            which the bar draws as an empty track rather than omitting.
+          items: { $ref: "#/components/schemas/StudentAttendanceSegment" }
+        isRequired:
+          type: boolean
+          description: >
+            Whether the session counts. An optional one is still listed, but it
+            is neither passed nor failed, so it stays out of the summary.
+
+    StudentAttendanceListMeta:
+      allOf:
+        - $ref: "#/components/schemas/ListMeta"
+        - type: object
+          properties:
+            summary:
+              allOf: [{ $ref: "#/components/schemas/StudentAttendanceSummary" }]
+              description: >
+                Over every session the student has, not the page on screen: a
+                client holding ten of forty rows cannot work it out itself.
+
+    StudentAttendanceSummary:
+      type: object
+      description: >
+        A student's standing across every finished required live session in
+        their organization.
+      required: [presentCount, requiredCount, passThreshold]
+      properties:
+        presentCount:
+          type: integer
+          description: >
+            Required sessions the student was present at, meaning they were in
+            the meeting for at least 70% of the window it actually ran.
+        requiredCount:
+          type: integer
+          description: >
+            Required sessions that have finished. Optional sessions are in
+            neither count: one cannot be failed, so counting it either way
+            would move a fraction that has consequences attached to it.
+        passThreshold:
+          type: number
+          description: >
+            The share of required sessions needed to pass, as a fraction. Sent
+            with the counts so a client drawing the line does not keep its own
+            copy of the rule.
+
+    StudentUpdate:
+      type: object
+      properties:
+        firstName: { type: string }
+        lastName: { type: string, nullable: true }
+        gender:
+          type: string
+          enum: [man, woman]
+
+    Mentor:
+      type: object
+      required:
+        [
+          id,
+          firstName,
+          lastName,
+          title,
+          companyLogoUrl,
+          shortDescription,
+          longDescription,
+          avatarUrl,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        firstName: { type: string }
+        lastName: { type: string, nullable: true }
+        title: { type: string }
+        companyLogoUrl: { type: string, format: uri }
+        shortDescription: { type: string }
+        longDescription: { type: string }
+        avatarUrl: { type: string, format: uri }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        expertises:
+          type: array
+          items: { type: string }
+          description: Omitted when empty
+
+    Course:
+      type: object
+      required: [id, mentorId, thumbnailUrl, title, description, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        mentorId: { $ref: "#/components/schemas/IDString" }
+        thumbnailUrl: { type: string, format: uri }
+        title: { type: string }
+        description: { type: string }
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Omitted when unpublished
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        mentor:
+          allOf: [{ $ref: "#/components/schemas/Mentor" }]
+          description: Present only when the endpoint populates the relation
+        organizationCourses:
+          type: array
+          items: { $ref: "#/components/schemas/OrganizationCourse" }
+          description: Present only when the endpoint populates the relation
+
+    CourseWithOrganizations:
+      allOf:
+        - $ref: "#/components/schemas/Course"
+        - type: object
+          properties:
+            organizationIds:
+              type: array
+              items: { $ref: "#/components/schemas/IDString" }
+              description: IDs of organizations this course belongs to (omitted when empty)
+
+    CourseTotals:
+      type: object
+      required: [id, title, totalModules, totalDuration]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        title: { type: string }
+        totalModules: { type: integer }
+        totalDuration:
+          type: integer
+          description: >
+            Total duration in seconds. For students, modules still waiting on their class
+            recording are left out of both this and `totalModules`.
+
+    OrganizationCourse:
+      type: object
+      required: [id, courseId, organizationId, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        courseId: { $ref: "#/components/schemas/IDString" }
+        organizationId: { $ref: "#/components/schemas/IDString" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        organization:
+          allOf: [{ $ref: "#/components/schemas/Organization" }]
+          description: Present only when the endpoint populates the relation
+
+    CourseSection:
+      type: object
+      description: Sections have no exposed `id` — they are addressed by `position`.
+      required: [courseId, name, position, createdAt, updatedAt]
+      properties:
+        courseId: { $ref: "#/components/schemas/IDString" }
+        name: { type: string }
+        position:
+          type: integer
+          description: 1-based position within the course
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CourseSectionTotals:
+      type: object
+      required: [id, courseId, name, position, totalModules, totalDuration]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        courseId: { $ref: "#/components/schemas/IDString" }
+        name: { type: string }
+        position: { type: integer }
+        totalModules: { type: integer }
+        totalDuration:
+          type: integer
+          description: >
+            Total duration in seconds. For students, modules still waiting on their class
+            recording are left out of both this and `totalModules`.
+
+    ModuleVideo:
+      type: object
+      description: >
+        Video module. Modules have no exposed `id`; they are addressed by `position`
+        within their section. Currently `video` is the only module type.
+
+        Students receive a `live_session` module once its recording is on its way
+        (`ready`, `downloading`, `uploading` or `processing`) or `completed`. On its way,
+        it comes with `isPreparing: true` and no `assetUrl` or `duration`, and the student
+        app shows it as being prepared. A module whose recording is `pending` or `failed`
+        is left out of lists for students (the remaining modules keep their positions) and
+        its position answers 404. Section and course totals count every module a student
+        receives, but only completed recordings add to the duration. Admins see every
+        module.
+      required:
+        [
+          courseSectionId,
+          type,
+          title,
+          description,
+          position,
+          source,
+          assetUrl,
+          duration,
+          isPreparing,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        courseSectionId: { $ref: "#/components/schemas/IDString" }
+        type:
+          type: string
+          enum: [video]
+        title: { type: string }
+        description: { type: string }
+        position:
+          type: integer
+          description: 1-based position within the section
+        source: { $ref: "#/components/schemas/VideoModuleSource" }
+        assetUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: >
+            YouTube watch URL. Always set for `youtube_url` modules. For `live_session`
+            modules it is `https://www.youtube.com/watch?v=<id>` once the recording is
+            `completed`, otherwise `null`.
+        duration:
+          type: integer
+          nullable: true
+          description: >
+            Video duration in seconds. `null` for a `live_session` module until its
+            recording is `completed`.
+        isPreparing:
+          type: boolean
+          description: >
+            `true` while a `live_session` module's recording is on its way (`ready`,
+            `downloading`, `uploading` or `processing`), so it cannot be watched yet.
+            Always `false` for `youtube_url` modules.
+        liveSession:
+          allOf: [{ $ref: "#/components/schemas/LiveSessionWithRecording" }]
+          description: Present only for `live_session` modules, and only for admins.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    VideoModuleSource:
+      type: string
+      enum: [youtube_url, live_session]
+
+    RecordingStatus:
+      type: string
+      enum: [pending, ready, downloading, uploading, processing, completed, failed]
+
+    LiveSessionRecordingState:
+      type: object
+      required: [status, statusChangedAt, lastError]
+      properties:
+        status: { $ref: "#/components/schemas/RecordingStatus" }
+        statusChangedAt: { type: string, format: date-time }
+        lastError: { type: string, nullable: true }
+
+    LiveSessionWithRecording:
+      type: object
+      description: >
+        A class together with the state of its recording. Live session titles are not
+        unique, so show the organization and start time alongside the title.
+      required: [id, title, description, startAt, endAt, organization, recording]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        title: { type: string }
+        description: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        organization: { $ref: "#/components/schemas/Organization" }
+        recording: { $ref: "#/components/schemas/LiveSessionRecordingState" }
+
+    LiveSessionVideoModuleUsage:
+      type: object
+      required:
+        [courseId, courseTitle, sectionPosition, sectionName, modulePosition, moduleTitle]
+      properties:
+        courseId: { $ref: "#/components/schemas/IDString" }
+        courseTitle: { type: string }
+        sectionPosition: { type: integer }
+        sectionName: { type: string }
+        modulePosition: { type: integer }
+        moduleTitle: { type: string }
+
+    ModuleAttachment:
+      type: object
+      required: [id, moduleId, name, fileType, fileUrl, fileSize, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        moduleId: { $ref: "#/components/schemas/IDString" }
+        name: { type: string }
+        fileType:
+          type: string
+          description: MIME type (RFC 6838), e.g. `application/pdf`
+        fileUrl:
+          type: string
+          format: uri
+          description: Google Drive URL
+        fileSize:
+          type: integer
+          format: int64
+          description: File size in bytes
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Assignment:
+      type: object
+      required:
+        [
+          id,
+          organizationId,
+          title,
+          shortDescription,
+          longDescription,
+          availableAt,
+          dueAt,
+          publishedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        organizationId: { $ref: "#/components/schemas/IDString" }
+        title: { type: string }
+        shortDescription: { type: string }
+        longDescription: { type: string }
+        availableAt: { type: string, format: date-time }
+        dueAt: { type: string, format: date-time }
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        organization:
+          allOf: [{ $ref: "#/components/schemas/Organization" }]
+          description: Present only when the endpoint populates the relation
+
+    AssignmentSubmission:
+      type: object
+      required: [id, studentId, assignmentId, fileUrl, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        studentId: { $ref: "#/components/schemas/IDString" }
+        assignmentId: { $ref: "#/components/schemas/IDString" }
+        fileUrl: { type: string, format: uri }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Report:
+      description: >
+        A report issued to a student. The `type` discriminator determines which score
+        fields are present. Only raw scores are stored; bands, totals, level labels and
+        report copy are derived by the client from those scores.
+      oneOf:
+        - $ref: "#/components/schemas/EnglishPlacementReport"
+      discriminator:
+        propertyName: type
+
+    ReportBase:
+      type: object
+      required: [id, studentId, type, publishedAt, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        studentId: { $ref: "#/components/schemas/IDString" }
+        type: { type: string, enum: [english_placement] }
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null while unpublished. Doubles as the report's issue date.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    EnglishPlacementReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [mcqScore, writingScore]
+          properties:
+            mcqScore:
+              type: integer
+              description: Raw score of the multiple choice questions section.
+            writingScore:
+              type: integer
+              description: Raw score of the writing task.
+
+    EnglishPlacementReportCreate:
+      type: object
+      required: [type, studentId, mcqScore, writingScore]
+      properties:
+        type: { type: string, enum: [english_placement] }
+        studentId: { $ref: "#/components/schemas/IDInput" }
+        mcqScore: { type: integer, minimum: 0, maximum: 90 }
+        writingScore: { type: integer, minimum: 0, maximum: 10 }
+
+    LiveSession:
+      type: object
+      required:
+        [id, organizationId, title, description, provider, startAt, endAt, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        organizationId: { $ref: "#/components/schemas/IDString" }
+        title: { type: string }
+        description: { type: string }
+        provider:
+          type: string
+          enum: [zoom]
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        organization:
+          allOf: [{ $ref: "#/components/schemas/Organization" }]
+          description: Present only when the endpoint populates the relation
+        zoomJoinUrl:
+          type: string
+          format: uri
+          description: >
+            Zoom join URL. Presence depends on the endpoint and caller role — see each
+            operation's description. Omitted when unavailable.
+
+    LiveSessionAttendance:
+      type: object
+      required:
+        [id, studentId, liveSessionId, firstJoinedAt, lastLeftAt, duration, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        studentId: { $ref: "#/components/schemas/IDString" }
+        liveSessionId: { $ref: "#/components/schemas/IDString" }
+        firstJoinedAt: { type: string, format: date-time }
+        lastLeftAt: { type: string, format: date-time }
+        duration:
+          type: integer
+          description: Total time attended, in seconds
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    StudentInvitation:
+      type: object
+      required: [id, adminId, organizationId, email, expiresAt, updatedAt, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/IDString" }
+        adminId: { $ref: "#/components/schemas/IDString" }
+        organizationId: { $ref: "#/components/schemas/IDString" }
+        email: { type: string, format: email }
+        studentId:
+          allOf: [{ $ref: "#/components/schemas/IDString" }]
+          description: Set once the invitation is accepted; omitted otherwise
+        expiresAt: { type: string, format: date-time }
+        acceptedAt:
+          type: string
+          format: date-time
+          description: Omitted when not accepted
+        revokedAt:
+          type: string
+          format: date-time
+          description: Omitted when not revoked
+        updatedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        organization:
+          allOf: [{ $ref: "#/components/schemas/Organization" }]
+          description: Present only when the endpoint populates the relation
