@@ -62,7 +62,7 @@ export const updateCurrentStudent = async ({
 };
 
 // GET /v1/students
-export const getStudentList = async ({
+export const getStudentsList = async ({
   query,
   sort,
   direction,

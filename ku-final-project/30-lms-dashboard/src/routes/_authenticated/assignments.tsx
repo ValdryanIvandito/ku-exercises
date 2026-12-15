@@ -1,0 +1,8 @@
+import { createFileRoute } from "@tanstack/react-router";
+import Assignments from "@/pages/Assignments";
+
+export const Route = createFileRoute("/_authenticated/assignments")({
+  component: () => {
+    return <Assignments />;
+  },
+});
