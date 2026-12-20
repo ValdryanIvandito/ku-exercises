@@ -1,8 +1,11 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { Meta, SuccessResponse } from "@/types/kodingUp/HttpResponse";
+import type {
+  Meta,
+  SuccessResponse,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   LiveSession,
   LiveSessionWithRecording,
@@ -13,7 +16,7 @@ import type {
   UpdateLiveSessionParams,
   GetLiveSessionRecordingsListParams,
   LiveSessionRecordingState,
-} from "@/types/kodingUp/LiveSessions";
+} from "@/types/services/kodingUp/LiveSessions";
 
 // GET /v1/live-sessions
 export const getLiveSessionsList = async ({
@@ -26,7 +29,7 @@ export const getLiveSessionsList = async ({
 }: GetLiveSessionsListParams): Promise<
   SuccessResponse<LiveSession[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -57,7 +60,7 @@ export const createLiveSession = async ({
   startAt,
   endAt,
 }: CreateLiveSessionParams): Promise<SuccessResponse<LiveSession>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions`;
   const res = await fetch(url, {
@@ -85,7 +88,7 @@ export const createLiveSession = async ({
 export const getLiveSession = async ({
   liveSessionId,
 }: LiveSessionParam): Promise<SuccessResponse<LiveSession>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}`;
   const res = await fetch(url, {
@@ -109,7 +112,7 @@ export const updateLiveSession = async ({
   startAt,
   endAt,
 }: UpdateLiveSessionParams): Promise<SuccessResponse<LiveSession>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const reqUrl = `${hostUrl.v1}/live-sessions/${liveSessionId}`;
   const res = await fetch(reqUrl, {
@@ -137,7 +140,7 @@ export const updateLiveSession = async ({
 export const deleteLiveSession = async ({
   liveSessionId,
 }: LiveSessionParam): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}`;
   const res = await fetch(url, {
@@ -158,7 +161,7 @@ export const getLiveSessionRecordingsList = async ({
 }: GetLiveSessionRecordingsListParams): Promise<
   SuccessResponse<LiveSessionWithRecording[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -183,7 +186,7 @@ export const getLiveSessionRecordingsList = async ({
 export const retryFailedLiveSessionRecording = async ({
   liveSessionId,
 }: LiveSessionParam): Promise<SuccessResponse<LiveSessionRecordingState>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/recording/retry`;
   const res = await fetch(url, {
@@ -205,7 +208,7 @@ export const getLiveSessionVideoModulesList = async ({
 }: LiveSessionParam): Promise<
   SuccessResponse<LiveSessionVideoModuleUsage[]>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/video-modules`;
   const res = await fetch(url, {
@@ -224,7 +227,7 @@ export const getLiveSessionVideoModulesList = async ({
 export const registerLiveSessionForCurrentStudent = async ({
   liveSessionId,
 }: LiveSessionParam): Promise<SuccessResponse<LiveSession>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/register`;
   const res = await fetch(url, {

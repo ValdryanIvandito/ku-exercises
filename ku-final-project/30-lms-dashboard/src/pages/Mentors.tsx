@@ -1,5 +1,5 @@
 const Mentors = () => {
-  return <div>Mentors</div>;
+  return <div className="p-6">Mentors</div>;
 };
 
 export default Mentors;

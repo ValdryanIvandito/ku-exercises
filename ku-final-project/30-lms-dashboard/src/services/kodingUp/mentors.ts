@@ -1,22 +1,22 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse } from "@/types/kodingUp/HttpResponse";
+import type { SuccessResponse } from "@/types/services/kodingUp/HttpResponse";
 import type {
   Mentors,
   GetMentorListParams,
   CreateMentorParams,
   MentorParams,
   UpdateMentorParams,
-} from "@/types/kodingUp/Mentors";
+} from "@/types/services/kodingUp/Mentors";
 
 // GET /v1/mentors
 export const getMentorList = async ({
   offset = 0,
   limit = 5,
 }: GetMentorListParams): Promise<SuccessResponse<Mentors[]>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams({
     offset: String(offset),
@@ -47,7 +47,7 @@ export const createMentor = async ({
   avatarUrl,
   expertises,
 }: CreateMentorParams): Promise<SuccessResponse<Mentors>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/mentors`;
   const res = await fetch(url, {
@@ -78,7 +78,7 @@ export const createMentor = async ({
 export const getMentor = async ({
   mentorId,
 }: MentorParams): Promise<SuccessResponse<Mentors>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/mentors/${mentorId}`;
   const res = await fetch(url, {
@@ -105,7 +105,7 @@ export const updateMentor = async ({
   avatarUrl,
   expertises,
 }: UpdateMentorParams): Promise<SuccessResponse<Mentors>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/mentors/${mentorId}`;
   const res = await fetch(url, {
@@ -136,7 +136,7 @@ export const updateMentor = async ({
 export const deleteMentor = async ({
   mentorId,
 }: MentorParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/mentors/${mentorId}`;
   const res = await fetch(url, {

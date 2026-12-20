@@ -1,6 +1,6 @@
 const Settings = () => {
   return (
-    <div>Settings</div>
+    <div className="p-6">Settings</div>
   )
 }
 

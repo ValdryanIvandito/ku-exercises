@@ -1,6 +1,6 @@
 const LiveSessions = () => {
   return (
-    <div>Live Sessions</div>
+    <div className="p-6">Live Sessions</div>
   )
 }
 

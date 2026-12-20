@@ -1,8 +1,11 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   Courses,
   CourseTotal,
@@ -10,7 +13,7 @@ import type {
   CreateCourseParams,
   CourseParams,
   UpdateCourseParams,
-} from "@/types/kodingUp/Courses";
+} from "@/types/services/kodingUp/Courses";
 
 // GET /v1/courses
 export const getCourseList = async ({
@@ -20,7 +23,7 @@ export const getCourseList = async ({
   offset = 0,
   limit = 5,
 }: GetCourseListParams): Promise<SuccessResponse<Courses[], Meta>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -50,7 +53,7 @@ export const createCourse = async ({
   description,
   organizationIds,
 }: CreateCourseParams): Promise<SuccessResponse<Courses>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses`;
   const res = await fetch(url, {
@@ -78,7 +81,7 @@ export const createCourse = async ({
 export const getCourse = async ({
   courseId,
 }: CourseParams): Promise<SuccessResponse<Courses>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}`;
   const res = await fetch(url, {
@@ -94,18 +97,16 @@ export const getCourse = async ({
 };
 
 // PATCH /v1/courses/{courseId}
-export const updateCourse = async (
-  {
-    courseId,
-    mentorId,
-    thumbnailUrl,
-    title,
-    description,
-    published,
-    organizationIds,
-  }: UpdateCourseParams,
-): Promise<SuccessResponse<Courses>> => {
-  const { idToken } = await requestFirebaseToken();
+export const updateCourse = async ({
+  courseId,
+  mentorId,
+  thumbnailUrl,
+  title,
+  description,
+  published,
+  organizationIds,
+}: UpdateCourseParams): Promise<SuccessResponse<Courses>> => {
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}`;
   const res = await fetch(url, {
@@ -134,7 +135,7 @@ export const updateCourse = async (
 export const deleteCourse = async ({
   courseId,
 }: CourseParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}`;
   const res = await fetch(url, {
@@ -151,7 +152,7 @@ export const deleteCourse = async ({
 export const getCourseTotal = async ({
   courseId,
 }: CourseParams): Promise<SuccessResponse<CourseTotal>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/count`;
   const res = await fetch(url, {

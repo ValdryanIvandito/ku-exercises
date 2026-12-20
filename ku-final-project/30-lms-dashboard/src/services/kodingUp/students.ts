@@ -1,8 +1,11 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   Students,
   StudentAttendances,
@@ -12,13 +15,13 @@ import type {
   StudentParams,
   UpdateStudentParams,
   GetStudentAttendanceListParams,
-} from "@/types/kodingUp/Students";
+} from "@/types/services/kodingUp/Students";
 
 // GET /v1/students/current
 export const getCurrentStudent = async (): Promise<
   SuccessResponse<Students>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/current`;
   const res = await fetch(url, {
@@ -39,7 +42,7 @@ export const updateCurrentStudent = async ({
   lastName,
   gender,
 }: UpdateCurrentStudentParams): Promise<SuccessResponse<Students>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/current`;
   const res = await fetch(url, {
@@ -71,7 +74,7 @@ export const getStudentsList = async ({
   offset = 0,
   limit = 5,
 }: GetStudentListParams): Promise<SuccessResponse<Students[], Meta>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -100,7 +103,7 @@ export const getStudentsList = async ({
 export const getStudent = async ({
   studentId,
 }: StudentParams): Promise<SuccessResponse<Students>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/${studentId}`;
   const res = await fetch(url, {
@@ -122,7 +125,7 @@ export const updateStudent = async ({
   lastName,
   gender,
 }: UpdateStudentParams): Promise<SuccessResponse<Students>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/${studentId}`;
   const res = await fetch(url, {
@@ -144,7 +147,7 @@ export const updateStudent = async ({
 export const deleteStudent = async ({
   studentId,
 }: StudentParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/${studentId}`;
   const res = await fetch(url, {
@@ -166,7 +169,7 @@ export const getStudentAttendanceList = async ({
 }: GetStudentAttendanceListParams): Promise<
   SuccessResponse<StudentAttendances[], StudentAttendancesMeta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (organizationId) params.set("organizationId", organizationId);

@@ -1,5 +1,5 @@
 const Schedule = () => {
-  return <div>Schedule</div>;
+  return <div className="p-6">Schedule</div>;
 };
 
 export default Schedule;

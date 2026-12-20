@@ -1,15 +1,18 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   ModuleAttachments,
   GetListModuleAttachmentsParams,
   CreateModuleAttachmentParams,
   ModuleAttachmentWithIdParams,
   UpdateModuleAttachmentParams,
-} from "@/types/kodingUp/ModuleAttachments";
+} from "@/types/services/kodingUp/ModuleAttachments";
 
 // GET /v1/courses/{courseId}/sections/{sectionPosition}/modules/{modulePosition}/attachments
 export const getModuleAttachmentsList = async ({
@@ -21,7 +24,7 @@ export const getModuleAttachmentsList = async ({
 }: GetListModuleAttachmentsParams): Promise<
   SuccessResponse<ModuleAttachments[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams({
     offset: String(offset),
@@ -50,7 +53,7 @@ export const createModuleAttachment = async ({
 }: CreateModuleAttachmentParams): Promise<
   SuccessResponse<ModuleAttachments>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}/attachments`;
   const res = await fetch(url, {
@@ -77,7 +80,7 @@ export const getModuleAttachment = async ({
 }: ModuleAttachmentWithIdParams): Promise<
   SuccessResponse<ModuleAttachments>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}/attachments/${attachmentId}`;
   const res = await fetch(url, {
@@ -102,7 +105,7 @@ export const updateModuleAttachment = async ({
 }: UpdateModuleAttachmentParams): Promise<
   SuccessResponse<ModuleAttachments>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}/attachments/${attachmentId}`;
   const res = await fetch(url, {
@@ -127,7 +130,7 @@ export const deleteModuleAttachment = async ({
   modulePosition,
   attachmentId,
 }: ModuleAttachmentWithIdParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}/attachments/${attachmentId}`;
   const res = await fetch(url, {

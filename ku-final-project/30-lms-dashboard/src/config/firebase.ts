@@ -1,10 +1,3 @@
-export const firebaseAuthUrl = import.meta.env.VITE_FIREBASE_AUTH_URL_V1;
-
-export const firebaseCredential = {
-  email: import.meta.env.VITE_EMAIL,
-  password: import.meta.env.VITE_PASSWORD,
-};
-
 export const firebaseConfig = {
   apiKey: import.meta.env.VITE_API_KEY,
   authDomain: import.meta.env.VITE_AUTH_DOMAIN,

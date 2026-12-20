@@ -1,7 +1,7 @@
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { HealthCheckResponse } from "@/types/kodingUp/Health";
+import type { HealthCheckResponse } from "@/types/services/kodingUp/Health";
 
 export const healthCheck = async (): Promise<HealthCheckResponse> => {
   const url = `${hostUrl.v1}/healthcheck`;

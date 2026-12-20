@@ -1,8 +1,11 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   CourseSection,
   CourseSectionTotal,
@@ -11,7 +14,7 @@ import type {
   CourseSectionParams,
   UpdateCourseSectionParams,
   MoveCourseSectionParams,
-} from "@/types/kodingUp/CourseSections";
+} from "@/types/services/kodingUp/CourseSections";
 
 // GET /v1/courses/{courseId}/sections
 export const getCourseSectionList = async ({
@@ -21,7 +24,7 @@ export const getCourseSectionList = async ({
 }: GetCourseSectionListParams): Promise<
   SuccessResponse<CourseSection[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams({
     offset: String(offset),
@@ -46,7 +49,7 @@ export const createCourseSection = async ({
   courseId,
   name,
 }: CreateCourseSectionParams): Promise<SuccessResponse<CourseSection>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections`;
   const res = await fetch(url, {
@@ -69,7 +72,7 @@ export const getCourseSection = async ({
   courseId,
   sectionPosition,
 }: CourseSectionParams): Promise<SuccessResponse<CourseSection>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}`;
   const res = await fetch(url, {
@@ -90,7 +93,7 @@ export const updateCourseSection = async ({
   sectionPosition,
   name,
 }: UpdateCourseSectionParams): Promise<SuccessResponse<CourseSection>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}`;
   const res = await fetch(url, {
@@ -113,7 +116,7 @@ export const deleteCourseSection = async ({
   courseId,
   sectionPosition,
 }: CourseSectionParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}`;
   const res = await fetch(url, {
@@ -131,7 +134,7 @@ export const getCourseSectionTotal = async ({
   courseId,
   sectionPosition,
 }: CourseSectionParams): Promise<SuccessResponse<CourseSectionTotal>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/count`;
   const res = await fetch(url, {
@@ -152,7 +155,7 @@ export const moveCourseSection = async ({
   sectionPosition,
   position,
 }: MoveCourseSectionParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/move`;
   const res = await fetch(url, {

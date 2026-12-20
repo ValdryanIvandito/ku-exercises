@@ -1,8 +1,11 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   Modules,
   ModuleParamsWithPosition,
@@ -10,7 +13,7 @@ import type {
   CreateModuleParams,
   UpdateModuleParams,
   MoveModuleParams,
-} from "@/types/kodingUp/Modules";
+} from "@/types/services/kodingUp/Modules";
 
 // GET /v1/courses/{courseId}/sections/{sectionPosition}/modules
 export const getListModules = async ({
@@ -19,7 +22,7 @@ export const getListModules = async ({
   offset = 0,
   limit = 5,
 }: GetListModulesParams): Promise<SuccessResponse<Modules[], Meta>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams({
     offset: String(offset),
@@ -50,7 +53,7 @@ export const createModule = async ({
   assetUrl,
   liveSessionId,
 }: CreateModuleParams): Promise<SuccessResponse<Modules>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules`;
   const res = await fetch(url, {
@@ -81,7 +84,7 @@ export const getModule = async ({
   sectionPosition,
   modulePosition,
 }: ModuleParamsWithPosition): Promise<SuccessResponse<Modules>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}`;
   const res = await fetch(url, {
@@ -107,7 +110,7 @@ export const updateModule = async ({
   assetUrl,
   liveSessionId,
 }: UpdateModuleParams): Promise<SuccessResponse<Modules>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}`;
   const res = await fetch(url, {
@@ -137,7 +140,7 @@ export const deleteModule = async ({
   sectionPosition,
   modulePosition,
 }: ModuleParamsWithPosition): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}`;
   const res = await fetch(url, {
@@ -157,7 +160,7 @@ export const moveModule = async ({
   modulePosition,
   position,
 }: MoveModuleParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/courses/${courseId}/sections/${sectionPosition}/modules/${modulePosition}/move`;
   const res = await fetch(url, {

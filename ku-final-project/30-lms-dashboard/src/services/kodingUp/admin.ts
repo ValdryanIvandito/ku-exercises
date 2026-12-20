@@ -1,13 +1,16 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse } from "@/types/kodingUp/HttpResponse";
-import type { Admin, UpdateCurrentAdminBody } from "@/types/kodingUp/Admin";
+import type { SuccessResponse } from "@/types/services/kodingUp/HttpResponse";
+import type {
+  Admin,
+  UpdateCurrentAdminBody,
+} from "@/types/services/kodingUp/Admin";
 
 // GET /v1/admins/current
 export const getCurrentAdmin = async (): Promise<SuccessResponse<Admin>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/admins/current`;
   const res = await fetch(url, {
@@ -27,7 +30,8 @@ export const updateCurrentAdmin = async ({
   firstName,
   lastName,
 }: UpdateCurrentAdminBody): Promise<SuccessResponse<Admin>> => {
-  const { idToken } = await requestFirebaseToken();
+  // const idToken = await getTokenId();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/admins/current`;
   const res = await fetch(url, {

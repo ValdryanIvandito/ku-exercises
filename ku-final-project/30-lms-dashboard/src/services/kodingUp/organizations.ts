@@ -1,15 +1,18 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   Organization,
   OrganizationParams,
   GetOrganizationListParams,
   CreateOrganizationParams,
   UpdateOrganizationParams,
-} from "@/types/kodingUp/Organizations";
+} from "@/types/services/kodingUp/Organizations";
 
 // GET /v1/organizations
 export const getOrganizationList = async ({
@@ -19,7 +22,7 @@ export const getOrganizationList = async ({
 }: GetOrganizationListParams): Promise<
   SuccessResponse<Organization[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -43,7 +46,7 @@ export const getOrganizationList = async ({
 export const createOrganization = async ({
   name,
 }: CreateOrganizationParams): Promise<SuccessResponse<Organization>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/organizations`;
   const res = await fetch(url, {
@@ -65,7 +68,7 @@ export const createOrganization = async ({
 export const getOrganization = async ({
   organizationId,
 }: OrganizationParams): Promise<SuccessResponse<Organization>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/organizations/${organizationId}`;
   const res = await fetch(url, {
@@ -85,7 +88,7 @@ export const updateOrganization = async ({
   organizationId,
   name,
 }: UpdateOrganizationParams): Promise<SuccessResponse<Organization>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/organizations/${organizationId}`;
   const res = await fetch(url, {
@@ -107,7 +110,7 @@ export const updateOrganization = async ({
 export const deleteOrganization = async ({
   organizationId,
 }: OrganizationParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/organizations/${organizationId}`;
   const res = await fetch(url, {

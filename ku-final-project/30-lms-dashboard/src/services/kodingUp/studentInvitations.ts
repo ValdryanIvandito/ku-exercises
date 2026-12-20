@@ -1,13 +1,13 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
 import type {
   SuccessResponse,
   Meta,
   MetaLink,
-} from "@/types/kodingUp/HttpResponse";
-import type { Students } from "@/types/kodingUp/Students";
+} from "@/types/services/kodingUp/HttpResponse";
+import type { Students } from "@/types/services/kodingUp/Students";
 import type {
   StudentInvitation,
   StudentInvitationLink,
@@ -16,7 +16,7 @@ import type {
   GetStudentInvitationsListParams,
   CreateStudentInvitationParams,
   AcceptStudentInvitationParams,
-} from "@/types/kodingUp/StudentInvitations";
+} from "@/types/services/kodingUp/StudentInvitations";
 
 // GET /v1/student-invitations
 export const getStudentInvitationsList = async ({
@@ -28,7 +28,7 @@ export const getStudentInvitationsList = async ({
 }: GetStudentInvitationsListParams): Promise<
   SuccessResponse<StudentInvitation[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -57,7 +57,7 @@ export const createStudentInvitation = async ({
 }: CreateStudentInvitationParams): Promise<
   SuccessResponse<StudentInvitation, MetaLink>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/student-invitations`;
   const res = await fetch(url, {
@@ -82,7 +82,7 @@ export const createStudentInvitation = async ({
 export const getStudentInvitation = async ({
   invitationId,
 }: StudentInvitationParam): Promise<SuccessResponse<StudentInvitation>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/student-invitations/${invitationId}`;
   const res = await fetch(url, {
@@ -101,7 +101,7 @@ export const getStudentInvitation = async ({
 export const regenerateStudentInvitationLink = async ({
   invitationId,
 }: StudentInvitationParam): Promise<SuccessResponse<StudentInvitationLink>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/student-invitations/${invitationId}/regenerate`;
   const res = await fetch(url, {
@@ -120,7 +120,7 @@ export const regenerateStudentInvitationLink = async ({
 export const revokeStudentInvitation = async ({
   invitationId,
 }: StudentInvitationParam): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/student-invitations/${invitationId}/revoke`;
   const res = await fetch(url, {

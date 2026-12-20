@@ -1,15 +1,18 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   Assignments,
   AssignmentsParam,
   GetAssignmentsListParams,
   CreateAssignmentParams,
   UpdateAssignmentParams,
-} from "@/types/kodingUp/Assignments";
+} from "@/types/services/kodingUp/Assignments";
 
 // GET /v1/assignments
 export const getAssignmentsList = async ({
@@ -22,7 +25,7 @@ export const getAssignmentsList = async ({
   offset = 0,
   limit = 5,
 }: GetAssignmentsListParams): Promise<SuccessResponse<Assignments[], Meta>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (query) params.set("query", query);
@@ -56,7 +59,7 @@ export const createAssignment = async ({
   availableAt,
   dueAt,
 }: CreateAssignmentParams): Promise<SuccessResponse<Assignments>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments`;
   const res = await fetch(url, {
@@ -85,7 +88,7 @@ export const createAssignment = async ({
 export const getAssignment = async ({
   assignmentId,
 }: AssignmentsParam): Promise<SuccessResponse<Assignments>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments/${assignmentId}`;
   const res = await fetch(url, {
@@ -111,7 +114,7 @@ export const updateAssignment = async ({
   dueAt,
   published,
 }: UpdateAssignmentParams): Promise<SuccessResponse<Assignments>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments/${assignmentId}`;
   const res = await fetch(url, {
@@ -141,7 +144,7 @@ export const updateAssignment = async ({
 export const deleteAssignment = async ({
   assignmentId,
 }: AssignmentsParam): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments/${assignmentId}`;
   const res = await fetch(url, {

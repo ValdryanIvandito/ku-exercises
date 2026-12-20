@@ -1,15 +1,18 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   ReportEnglishPlacement,
   ReportParam,
   GetReportsListParams,
   CreateReportParams,
   UpdateReportParams,
-} from "@/types/kodingUp/Reports";
+} from "@/types/services/kodingUp/Reports";
 
 // GET /v1/reports
 export const getReportsList = async ({
@@ -22,7 +25,7 @@ export const getReportsList = async ({
 }: GetReportsListParams): Promise<
   SuccessResponse<ReportEnglishPlacement[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams();
   if (organizationId) params.set("organizationId", organizationId);
@@ -53,7 +56,7 @@ export const createReport = async ({
   mcqScore,
   writingScore,
 }: CreateReportParams): Promise<SuccessResponse<ReportEnglishPlacement>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/reports`;
   const res = await fetch(url, {
@@ -80,7 +83,7 @@ export const createReport = async ({
 export const getReport = async ({
   reportId,
 }: ReportParam): Promise<SuccessResponse<ReportEnglishPlacement>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/reports/${reportId}`;
   const res = await fetch(url, {
@@ -103,7 +106,7 @@ export const updateReport = async ({
   writingScore,
   published,
 }: UpdateReportParams): Promise<SuccessResponse<ReportEnglishPlacement>> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/reports/${reportId}`;
   const res = await fetch(url, {
@@ -130,7 +133,7 @@ export const updateReport = async ({
 export const deleteReport = async ({
   reportId,
 }: ReportParam): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/reports/${reportId}`;
   const res = await fetch(url, {

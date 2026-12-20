@@ -1,18 +1,18 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse } from "@/types/kodingUp/HttpResponse";
+import type { SuccessResponse } from "@/types/services/kodingUp/HttpResponse";
 import type {
   Calendar,
   GetCalendarSubscriptionFeedParam,
-} from "@/types/kodingUp/Calendar";
+} from "@/types/services/kodingUp/Calendar";
 
 // GET /v1/students/current/calendar-feed
 export const getCurrentStudentCalendar = async (): Promise<
   SuccessResponse<Calendar>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/current/calendar-feed`;
   const res = await fetch(url, {
@@ -31,7 +31,7 @@ export const getCurrentStudentCalendar = async (): Promise<
 export const regenerateCurrentStudentCalendar = async (): Promise<
   SuccessResponse<Calendar>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/students/current/calendar-feed/regenerate`;
   const res = await fetch(url, {

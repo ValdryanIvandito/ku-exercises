@@ -1,14 +1,17 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { SuccessResponse, Meta } from "@/types/kodingUp/HttpResponse";
+import type {
+  SuccessResponse,
+  Meta,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   AssignmentSubmissions,
   AssignmentSubmissionParam,
   AssignmentSubmissionWithIdParams,
   GetAssignmentSubmissionsListParams,
-} from "@/types/kodingUp/AssignmentSubmissions";
+} from "@/types/services/kodingUp/AssignmentSubmissions";
 
 // GET /v1/assignments/{assignmentId}/submission
 export const getCurrentAssignmentSubmission = async ({
@@ -16,7 +19,7 @@ export const getCurrentAssignmentSubmission = async ({
 }: AssignmentSubmissionParam): Promise<
   SuccessResponse<AssignmentSubmissions>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments/${assignmentId}/submission`;
   const res = await fetch(url, {
@@ -39,7 +42,7 @@ export const getAssignmentSubmissionsList = async ({
 }: GetAssignmentSubmissionsListParams): Promise<
   SuccessResponse<AssignmentSubmissions[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams({
     offset: String(offset),
@@ -66,7 +69,7 @@ export const getAssignmentSubmission = async ({
 }: AssignmentSubmissionWithIdParams): Promise<
   SuccessResponse<AssignmentSubmissions>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments/${assignmentId}/submissions/${submissionId}`;
   const res = await fetch(url, {
@@ -86,7 +89,7 @@ export const deleteAssignmentSubmission = async ({
   assignmentId,
   submissionId,
 }: AssignmentSubmissionWithIdParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/assignments/${assignmentId}/submissions/${submissionId}`;
   const res = await fetch(url, {

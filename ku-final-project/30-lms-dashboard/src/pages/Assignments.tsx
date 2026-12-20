@@ -1,6 +1,6 @@
 const Assignments = () => {
   return (
-    <div>Assignments</div>
+    <div className="p-6">Assignments</div>
   )
 }
 

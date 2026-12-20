@@ -1,15 +1,18 @@
-import { requestFirebaseToken } from "../authentication/firebaseToken";
+import { getTokenId } from "../firebaseAuth/getTokenId";
 import { hostUrl } from "@/config/host";
-import { getHttpError } from "@/utils/getHttpError";
+import { getHttpError } from "@/utils/http/getHttpError";
 
-import type { Meta, SuccessResponse } from "@/types/kodingUp/HttpResponse";
+import type {
+  Meta,
+  SuccessResponse,
+} from "@/types/services/kodingUp/HttpResponse";
 import type {
   LiveSessionAttendance,
   LiveSessionAttendanceWithIdParams,
   GetLiveSessionAttendancesListParams,
   CreateLiveSessionAttendanceParams,
   UpdateLiveSessionAttendanceParams,
-} from "@/types/kodingUp/LiveSessionAttendances";
+} from "@/types/services/kodingUp/LiveSessionAttendances";
 
 // GET /v1/live-sessions/{liveSessionId}/attendances
 export const getLiveSessionAttendancesList = async ({
@@ -19,7 +22,7 @@ export const getLiveSessionAttendancesList = async ({
 }: GetLiveSessionAttendancesListParams): Promise<
   SuccessResponse<LiveSessionAttendance[], Meta>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const params = new URLSearchParams({
     offset: String(offset),
@@ -49,7 +52,7 @@ export const createLiveSessionAttendance = async ({
 }: CreateLiveSessionAttendanceParams): Promise<
   SuccessResponse<LiveSessionAttendance>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/attendances`;
   const res = await fetch(url, {
@@ -74,7 +77,7 @@ export const getLiveSessionAttendance = async ({
 }: LiveSessionAttendanceWithIdParams): Promise<
   SuccessResponse<LiveSessionAttendance>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/attendances/${attendanceId}`;
   const res = await fetch(url, {
@@ -100,7 +103,7 @@ export const updateLiveSessionAttendance = async ({
 }: UpdateLiveSessionAttendanceParams): Promise<
   SuccessResponse<LiveSessionAttendance>
 > => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/attendances/${attendanceId}`;
   const res = await fetch(url, {
@@ -128,7 +131,7 @@ export const deleteLiveSessionAttendance = async ({
   liveSessionId,
   attendanceId,
 }: LiveSessionAttendanceWithIdParams): Promise<void> => {
-  const { idToken } = await requestFirebaseToken();
+  const idToken = await getTokenId();
 
   const url = `${hostUrl.v1}/live-sessions/${liveSessionId}/attendances/${attendanceId}`;
   const res = await fetch(url, {
