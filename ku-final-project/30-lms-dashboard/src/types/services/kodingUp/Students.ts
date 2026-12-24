@@ -3,7 +3,7 @@ import type { LiveSessionAttendanceSummary } from "./LiveSessionAttendances";
 import type { LiveSessionSegment } from "./LiveSessions";
 
 export type Gender = "man" | "woman";
-export type Sort = "name" | "id" | "attendance";
+export type Sort = "name" | "id" | "attendance" | "";
 export type Direction = "asc" | "desc";
 
 export interface Students {
